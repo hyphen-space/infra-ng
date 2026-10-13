@@ -1,0 +1,15 @@
+---
+plugin: community.proxmox.proxmox
+url: "https://pve1.hyphenspace.net"
+user: root@pam
+password: ""
+validate_certs: true
+want_facts: true
+keyed_groups:
+  - key: proxmox_tags_parsed
+    separator: "_"
+    prefix: tagged_with
+compose:
+  ansible_host: proxmox_agent_interfaces | selectattr('name', 'in', ['eth0', 'ens18']) | map(attribute='ip-addresses') | flatten | first |
+    regex_search('\d+\.\d+\.\d+\.\d+')
+  ansible_user: nd

@@ -1,0 +1,13 @@
+amends "package://github.com/jdx/hk/releases/download/v2.5.0/hk@2.5.0#/Config.pkl"
+
+steps {
+    ["terraform_check"] {
+        check = "mise run terraform:check"
+    }
+    ["ansible_check"] {
+        check = "mise run ansible:lint"
+    }
+    ["scan"] {
+        check = "mise run scan"
+    }
+}

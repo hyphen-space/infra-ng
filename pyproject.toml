@@ -1,0 +1,20 @@
+[project]
+name = "infra-ng"
+version = "0.1.0"
+description = "Repository for managing my personal infrastructure"
+readme = "README.md"
+authors = [
+    { name = "Andy Ta", email = "andy@hyphenspace.net" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "ansible>=14.5.0",
+    "ansible-dev-tools>=26.10.0",
+    "requests>=2.34.2",
+]
+
+[tool.uv]
+package = false

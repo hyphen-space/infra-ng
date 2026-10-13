@@ -1,0 +1,38 @@
+# Terraform working directories, state, plans, and local values
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+!*.tfvars.json.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+# Commit .terraform.lock.hcl once providers are added.
+
+# Python / Ansible
+.venv/
+__pycache__/
+*.py[cod]
+.ansible/
+*.retry
+.cache/
+
+# Local credentials and editor files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.vault-password*
+.DS_Store
+.idea/
+.vscode/
+

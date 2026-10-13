@@ -1,0 +1,40 @@
+---
+- name: Update nodes
+  hosts: gcp:incus:tagged_with_ssh:!windows.hyphenspace.net
+
+  tasks:
+    - name: Update pacman hosts
+      become: true
+      community.general.pacman:
+        update_cache: true
+        upgrade: true
+      when: ansible_facts['pkg_mgr'] == "pacman"
+
+    - name: Update dnf hosts
+      become: true
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest # noqa: package-latest
+      when: ansible_facts['pkg_mgr'] == "dnf"
+
+    - name: Update apt hosts
+      become: true
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+      when: ansible_facts['pkg_mgr'] == "apt"
+
+    - name: Update apk hosts
+      become: true
+      become_method: community.general.doas
+      community.general.apk:
+        update_cache: true
+        upgrade: true
+      when: ansible_facts['pkg_mgr'] == "apk"
+
+    - name: Update freebsd hosts
+      become: true
+      community.general.pkgng:
+        name: "*"
+        state: latest # noqa: package-latest
+      when: ansible_facts['pkg_mgr'] == "pkgng"

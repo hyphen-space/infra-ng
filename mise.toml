@@ -1,0 +1,71 @@
+[tools]
+aws-cli = { version = "latest", symlink_bins = "true" }
+betterleaks = "1.9.0"
+gcloud = "latest"
+hk = { version = "2.6.0", workflow = "release.yml" }
+terraform = "1.16"
+tflint = "0.64"
+uv = "latest"
+
+[hooks]
+postinstall = ["hk install" , { task = "setup" }]
+
+[env]
+_.python.venv = ".venv"
+REQUESTS_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
+ANSIBLE_CONFIG = "{{ config_root }}/ansible/ansible.cfg"
+
+[tasks.setup]
+run = [
+    "uv sync --frozen",
+    "uv run ansible-galaxy install -r ansible/requirements.yml",
+]
+
+## Terraform tasks
+[tasks."terraform:format"]
+description = "Check Terraform formatting"
+run = "terraform -chdir=terraform fmt -check -recursive"
+
+[tasks."terraform:validate"]
+description = "Validate all Terraform directories recursively"
+run = '''
+set -e
+find terraform -type d -name ".terraform" -prune -o -type f -name "*.tf" -exec dirname {} \; | sort -u | while IFS= read -r dir; do
+  echo "--> Validating $dir"
+  terraform -chdir="$dir" init -backend=false -input=false > /dev/null
+  terraform -chdir="$dir" validate
+done
+'''
+
+[tasks."terraform:lint"]
+description = "Lint Terraform code using tflint"
+run = [
+    "tflint --chdir=terraform --init",
+    "tflint --chdir=terraform --recursive",
+]
+
+[tasks."terraform:check"]
+description = "Validate the configuration"
+depends = ["terraform:format", "terraform:validate", "terraform:lint"]
+
+## Ansible tasks
+[tasks."ansible:lint"]
+description = "Run ansible-lint on the playbooks"
+run = "ansible-lint --format pep8 ansible"
+
+[tasks.check]
+description = "Run all checks"
+depends = ["terraform:check", "ansible:lint"]
+
+## Security tasks
+[tasks.scan]
+description = "Scan the repository for leaked secrets using Betterleaks"
+run = "betterleaks git . --redact --verbose --no-banner"
+
+## Automatically fix linting issues where possible
+[tasks.fix]
+description = "Automatically fix linting issues where possible"
+run = [
+    "ansible-lint --fix ansible/",
+    "terraform -chdir=terraform fmt -recursive",
+]
