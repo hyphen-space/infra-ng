@@ -1,0 +1,11 @@
+---
+- name: Fail if architecture is unsupported
+  ansible.builtin.fail:
+    msg: "Unsupported architecture: {{ ansible_facts['architecture'] }}"
+  when: ansible_facts['architecture'] not in node_exporter_arch_map
+
+- name: Install node_exporter binary
+  ansible.builtin.import_tasks: install.yml
+
+- name: Include init system specific tasks
+  ansible.builtin.include_tasks: "init_system_{{ ansible_service_mgr }}.yml"

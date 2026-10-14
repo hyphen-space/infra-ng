@@ -1,0 +1,16 @@
+---
+- name: Reload daemon
+  become: true
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart node_exporter
+  become: true
+  ansible.builtin.systemd:
+    name: node_exporter
+    state: restarted
+
+- name: Restart node_exporter service (dinit)
+  become: true
+  ansible.builtin.command: dinitctl restart node_exporter
+  changed_when: true
