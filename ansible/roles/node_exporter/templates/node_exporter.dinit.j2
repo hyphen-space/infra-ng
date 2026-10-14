@@ -1,0 +1,5 @@
+# start node-exporter
+type = process
+run-as = {{ node_exporter_user }}
+command = {{ node_exporter_install_dir }}/node_exporter --web.listen-address={{ node_exporter_listen_address }}
+depends-on = network.target

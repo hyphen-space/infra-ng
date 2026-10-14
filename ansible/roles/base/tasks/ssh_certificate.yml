@@ -1,0 +1,195 @@
+---
+- name: Download step-cli
+  ansible.builtin.get_url:
+    url: "https://dl.smallstep.com/cli/docs-ca-install/latest/step_linux_{{ base_node_architecture }}.tar.gz"
+    dest: "/tmp/step_linux_{{ base_node_architecture }}.tar.gz"
+    mode: "0600"
+
+- name: Install tar
+  become: true
+  ansible.builtin.package:
+    name: tar
+    state: present
+
+- name: Extract step-cli tgz
+  ansible.builtin.unarchive:
+    src: "/tmp/step_linux_{{ base_node_architecture }}.tar.gz"
+    dest: /tmp
+    remote_src: true
+
+- name: Copy step-cli to /usr/local/bin
+  become: true
+  ansible.builtin.copy:
+    src: "/tmp/step_linux_{{ base_node_architecture }}/bin/step"
+    dest: /usr/local/bin/step
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Bootstrap step-ca if required
+  block:
+    - name: Get step path
+      ansible.builtin.command:
+        argv:
+          - step
+          - path
+      register: base_step_path
+      changed_when: false
+
+    - name: Check if Step CA root certificate exists
+      ansible.builtin.stat:
+        path: "{{ base_step_path.stdout }}/certs/root_ca.crt"
+      register: base_step_root_certificate
+
+    - name: Check if Step defaults config exists
+      ansible.builtin.stat:
+        path: "{{ base_step_path.stdout }}/config/defaults.json"
+      register: base_step_defaults_config
+
+    - name: Read Step defaults config
+      ansible.builtin.slurp:
+        path: "{{ base_step_path.stdout }}/config/defaults.json"
+      register: base_step_defaults
+      when: base_step_defaults_config.stat.exists
+
+    - name: Initialize Step defaults parse status
+      ansible.builtin.set_fact:
+        base_step_defaults_parse_failed: false
+
+    - name: Decode and parse Step defaults config
+      ansible.builtin.set_fact:
+        base_step_defaults_data: >-
+          {{ base_step_defaults.content | default('e30=') | b64decode | from_json }}
+      when: base_step_defaults_config.stat.exists
+
+  rescue:
+    - name: Mark Step defaults config invalid
+      ansible.builtin.set_fact:
+        base_step_defaults_parse_failed: true
+
+    - name: Get Step CA root fingerprint
+      ansible.builtin.command:
+        argv:
+          - step
+          - certificate
+          - fingerprint
+          - "{{ base_step_path.stdout }}/certs/root_ca.crt"
+      register: base_step_root_fingerprint
+      changed_when: false
+      failed_when: false
+      when: base_step_root_certificate.stat.exists
+
+- name: Bootstrap step ca
+  ansible.builtin.command:
+    argv:
+      - step
+      - ca
+      - bootstrap
+      - --ca-url
+      - "{{ base_step_ca_url }}"
+      - --fingerprint
+      - "{{ base_step_ca_fingerprint }}"
+      - --install
+      - --force
+  when: >-
+    ansible_facts['system'] == 'Linux' and
+    (
+      not base_step_root_certificate.stat.exists or
+      not base_step_defaults_config.stat.exists or
+      base_step_defaults_parse_failed or
+      (base_step_defaults_data.get('ca-url', '') != base_step_ca_url) or
+      (base_step_defaults_data.get('fingerprint', '') | lower) != (base_step_ca_fingerprint | lower)
+    )
+  changed_when: true
+
+- name: Fetch SSH user CA key
+  ansible.builtin.command:
+    cmd: step ssh config --roots
+  register: base_ssh_ca_key
+  changed_when: false
+
+- name: Write SSH user CA key
+  ansible.builtin.copy:
+    content: "{{ base_ssh_ca_key.stdout }}\n"
+    dest: /etc/ssh/trusted_user_ca_key.pub
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Check if /etc/ssh/ssh_host_ecdsa_key-cert.pub exists
+  ansible.builtin.stat:
+    path: "/etc/ssh/ssh_host_ecdsa_key-cert.pub"
+  register: base_ssh_host_ecdsa_key_cert
+
+- name: Issue SSH host certificate via step-ca
+  block:
+    - name: Write step CA password to temp file
+      ansible.builtin.copy:
+        content: "{{ base_step_ca_password }}"
+        dest: /tmp/.step_ca_password
+        mode: "0600"
+      no_log: true
+      when: not base_ssh_host_ecdsa_key_cert.stat.exists
+
+    - name: Register token
+      ansible.builtin.command:
+        cmd: >-
+          step ca token {{ ansible_facts['hostname'] }}.{{ base_step_ca_domain_suffix }}
+          --ssh --host --provisioner {{ base_step_ca_provisioner }} --password-file /tmp/.step_ca_password
+      register: base_step_ca_token
+      changed_when: false
+      no_log: true
+      when: not base_ssh_host_ecdsa_key_cert.stat.exists
+
+    - name: Generate host cert
+      become: true
+      ansible.builtin.shell: |
+        set -o pipefail
+        /usr/local/bin/step ssh certificate "{{ ansible_facts['hostname'] }}.{{ base_step_ca_domain_suffix }}" \
+          /etc/ssh/ssh_host_ecdsa_key.pub --host --sign --provisioner "{{ base_step_ca_provisioner }}" \
+          --token "{{ base_step_ca_token.stdout }}" --force
+      args:
+        executable: /bin/bash
+      when: not base_ssh_host_ecdsa_key_cert.stat.exists
+      changed_when: true
+      no_log: true
+  rescue:
+    - name: Something went wrong
+      ansible.builtin.debug:
+        msg: An error occured
+      when: not ansible_check_mode
+
+  always:
+    - name: Remove step CA password temp file
+      ansible.builtin.file:
+        path: /tmp/.step_ca_password
+        state: absent
+
+- name: Set TrustedUserCAKeys
+  become: true
+  ansible.builtin.blockinfile:
+    path: /etc/ssh/sshd_config
+    append_newline: true
+    prepend_newline: true
+    block: |
+      # This is the CA's public key for authenticating user certificates:
+      TrustedUserCAKeys /etc/ssh/trusted_user_ca_key.pub
+      # Path to the private key and certificate
+      HostKey /etc/ssh/ssh_host_ecdsa_key
+      HostCertificate /etc/ssh/ssh_host_ecdsa_key-cert.pub
+  notify: Restart ssh
+
+- name: Set key rotation
+  ansible.builtin.cron:
+    name: "renew SSH certificate"
+    weekday: "0"
+    minute: "0"
+    hour: "0"
+    job: >-
+      cd /etc/ssh &&
+      sudo -E HOME={{ ansible_facts['env']['HOME'] }}
+      /usr/local/bin/step ssh renew
+      ssh_host_ecdsa_key-cert.pub ssh_host_ecdsa_key
+      --force && sudo systemctl restart {{ base_ssh_service_name }}
