@@ -1,0 +1,7 @@
+---
+- name: Baseline all infrastructure nodes
+  hosts: incus:tagged_with_ssh
+  become: false
+  roles:
+    - role: base
+    - role: prometheus.prometheus.node_exporter

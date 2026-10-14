@@ -1,0 +1,9 @@
+---
+- name: Setup security defaults
+  ansible.builtin.import_tasks: security.yml
+
+- name: Setup system defaults
+  ansible.builtin.import_tasks: system.yml
+
+- name: Setup ssh certificates
+  ansible.builtin.import_tasks: ssh_certificate.yml
