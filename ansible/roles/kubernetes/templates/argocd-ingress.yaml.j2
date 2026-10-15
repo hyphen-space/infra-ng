@@ -1,0 +1,28 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-server-ingress
+  namespace: {{ kubernetes_argocd_namespace }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ kubernetes_cluster_issuer_name }}
+    # haproxy.org/server-ssl: "false"
+    haproxy.org/ssl-passthrough: "true"
+    haproxy.org/ssl-redirect: "true"
+spec:
+  ingressClassName: {{ kubernetes_ingress_class_name }}
+  rules:
+    - host: {{ kubernetes_argocd_hostname }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  name: https
+  tls:
+    - hosts:
+        - {{ kubernetes_argocd_hostname }}
+      secretName: argocd-server-tls

@@ -1,0 +1,256 @@
+---
+- name: Install pip
+  become: true
+  ansible.builtin.package:
+    name: python3-pip
+    state: present
+
+- name: Install kubernetes pip package
+  ansible.builtin.pip:
+    name: kubernetes
+    state: present
+  environment:
+    PIP_BREAK_SYSTEM_PACKAGES: "1"
+
+- name: Wait until the etcd pod is created
+  kubernetes.core.k8s_info:
+    kind: Pod
+    wait: true
+    name: etcd-{{ inventory_hostname }}
+    namespace: kube-system
+    wait_sleep: "{{ kubernetes_wait_sleep_default }}"
+    wait_timeout: "{{ kubernetes_wait_timeout_default }}"
+
+- name: Remove taint from control plane.
+  kubernetes.core.k8s_taint:
+    state: absent
+    name: "{{ inventory_hostname }}"
+    taints:
+      - effect: "{{ kubernetes_control_plane_taint_effect }}"
+        key: "{{ kubernetes_control_plane_taint_key }}"
+
+- name: Check if metrics-server is already installed
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    namespace: kube-system
+    name: metrics-server
+  register: kubernetes_metrics_server_info
+
+- name: Apply metrics-server
+  kubernetes.core.k8s:
+    state: present
+    apply: true
+    src: "{{ kubernetes_metrics_server_link }}"
+  when: kubernetes_metrics_server_info.resources | length == 0
+
+- name: Set --kubelet-insecure-tls flag in metrics-server
+  kubernetes.core.k8s_json_patch:
+    kind: Deployment
+    namespace: kube-system
+    name: metrics-server
+    patch:
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: "--kubelet-insecure-tls"
+  when: >-
+    kubernetes_metrics_server_info.resources | length == 0 or
+    '--kubelet-insecure-tls' not in (kubernetes_metrics_server_info.resources[0].spec.template.spec.containers[0].args | default([]))
+
+- name: Check if metallb is already installed
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    namespace: "{{ kubernetes_metallb_namespace }}"
+    name: controller
+  register: kubernetes_metallb_info
+
+- name: Check metallb speaker daemonset
+  kubernetes.core.k8s_info:
+    kind: DaemonSet
+    namespace: "{{ kubernetes_metallb_namespace }}"
+    name: speaker
+  register: kubernetes_metallb_speaker_info
+
+- name: Deploy MetalLB manifests
+  kubernetes.core.k8s:
+    namespace: "{{ kubernetes_metallb_namespace }}"
+    state: present
+    apply: true
+    src: "{{ kubernetes_metallb_link }}"
+  when: kubernetes_metallb_info.resources | length == 0
+
+- name: Wait for metallb controller deployment to be available
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    wait: true
+    name: controller
+    namespace: "{{ kubernetes_metallb_namespace }}"
+    wait_sleep: "{{ kubernetes_wait_sleep_default }}"
+    wait_timeout: "{{ kubernetes_wait_timeout_long }}"
+  when: kubernetes_metallb_info.resources | length == 0
+
+- name: Wait for metallb daemonset to be available
+  kubernetes.core.k8s_info:
+    kind: DaemonSet
+    wait: true
+    name: speaker
+    namespace: "{{ kubernetes_metallb_namespace }}"
+    wait_sleep: "{{ kubernetes_wait_sleep_default }}"
+    wait_timeout: "{{ kubernetes_wait_timeout_long }}"
+  when: kubernetes_metallb_info.resources | length == 0
+
+- name: Apply metallb ip pools and l2 advertisements
+  kubernetes.core.k8s:
+    state: present
+    apply: true
+    src: "{{ kubernetes_manifests_tmp_dir }}/metallb.yaml"
+
+- name: Set "--ignore-exclude-lb" flag in metallb
+  kubernetes.core.k8s_json_patch:
+    kind: DaemonSet
+    namespace: "{{ kubernetes_metallb_namespace }}"
+    name: speaker
+    patch:
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: "--ignore-exclude-lb"
+  when: >-
+    kubernetes_metallb_speaker_info.resources | length == 0 or
+    '--ignore-exclude-lb' not in (kubernetes_metallb_speaker_info.resources[0].spec.template.spec.containers[0].args | default([]))
+
+- name: Check if haproxy-ingress is already installed
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    namespace: "{{ kubernetes_haproxy_namespace }}"
+    name: haproxy-kubernetes-ingress
+  register: kubernetes_haproxy_info
+
+- name: Check haproxy service
+  kubernetes.core.k8s_info:
+    kind: Service
+    namespace: "{{ kubernetes_haproxy_namespace }}"
+    name: haproxy-kubernetes-ingress
+  register: kubernetes_haproxy_svc_info
+
+- name: Deploy HAProxy Ingress controller
+  kubernetes.core.k8s:
+    state: present
+    apply: true
+    src: "{{ kubernetes_haproxy_ingress_link }}"
+  when: kubernetes_haproxy_info.resources | length == 0
+
+- name: Wait for haproxy-kubernetes-ingress deployment to be available
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    wait: true
+    name: haproxy-kubernetes-ingress
+    namespace: "{{ kubernetes_haproxy_namespace }}"
+    wait_sleep: "{{ kubernetes_wait_sleep_default }}"
+    wait_timeout: "{{ kubernetes_wait_timeout_default }}"
+  when: kubernetes_haproxy_info.resources | length == 0
+
+- name: Set "--publish-service" and "--ingress.class" flags in haproxy
+  kubernetes.core.k8s_json_patch:
+    kind: Deployment
+    namespace: "{{ kubernetes_haproxy_namespace }}"
+    name: haproxy-kubernetes-ingress
+    patch:
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: "--publish-service={{ kubernetes_haproxy_namespace }}/haproxy-kubernetes-ingress"
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: "--ingress.class={{ kubernetes_ingress_class_name }}"
+  when: >-
+    kubernetes_haproxy_info.resources | length == 0 or
+    '--ingress.class=' ~ kubernetes_ingress_class_name not in (kubernetes_haproxy_info.resources[0].spec.template.spec.containers[0].args | default([]))
+
+- name: Update HAProxy Service type to LoadBalancer
+  kubernetes.core.k8s:
+    state: patched
+    definition:
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: haproxy-kubernetes-ingress
+        namespace: "{{ kubernetes_haproxy_namespace }}"
+      spec:
+        type: LoadBalancer
+        ipFamilyPolicy: PreferDualStack
+  when: >-
+    kubernetes_haproxy_svc_info.resources | length == 0 or
+    kubernetes_haproxy_svc_info.resources[0].spec.type != 'LoadBalancer'
+
+- name: Create and wait for IngressClass
+  kubernetes.core.k8s:
+    state: present
+    apply: true
+    definition:
+      apiVersion: networking.k8s.io/v1
+      kind: IngressClass
+      metadata:
+        name: "{{ kubernetes_ingress_class_name }}"
+      spec:
+        controller: "{{ kubernetes_ingress_controller_value }}"
+    wait: true
+    wait_timeout: 60
+
+- name: Deploy cert-manager
+  kubernetes.core.k8s:
+    state: present
+    apply: true
+    src: "{{ kubernetes_certmanager_link }}"
+
+- name: Wait for cert-manager to be available
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    wait: true
+    name: cert-manager
+    namespace: "{{ kubernetes_certmanager_namespace }}"
+    wait_sleep: "{{ kubernetes_wait_sleep_default }}"
+    wait_timeout: "{{ kubernetes_wait_timeout_default }}"
+
+- name: Wait for cert-manager-webhook to be available
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    wait: true
+    name: cert-manager-webhook
+    namespace: "{{ kubernetes_certmanager_namespace }}"
+    wait_sleep: "{{ kubernetes_wait_sleep_default }}"
+    wait_timeout: "{{ kubernetes_wait_timeout_default }}"
+
+- name: Apply clusterissuer
+  kubernetes.core.k8s:
+    state: present
+    apply: true
+    src: "{{ kubernetes_manifests_tmp_dir }}/cluster-issuer.yaml"
+
+- name: Create argocd namespace
+  kubernetes.core.k8s:
+    name: "{{ kubernetes_argocd_namespace }}"
+    kind: Namespace
+    api_version: v1
+
+- name: Deploy Argo CD
+  kubernetes.core.k8s:
+    namespace: "{{ kubernetes_argocd_namespace }}"
+    state: present
+    apply: true
+    src: "{{ kubernetes_argocd_link }}"
+    server_side_apply:
+      field_manager: ansible
+      force_conflicts: true
+
+- name: Wait for argocd-server deployment to be available
+  kubernetes.core.k8s_info:
+    kind: Deployment
+    wait: true
+    name: argocd-server
+    namespace: "{{ kubernetes_argocd_namespace }}"
+    wait_sleep: "{{ kubernetes_wait_sleep_default }}"
+    wait_timeout: "{{ kubernetes_wait_timeout_default }}"
+
+- name: Create argocd ingress
+  kubernetes.core.k8s:
+    state: present
+    apply: true
+    src: "{{ kubernetes_manifests_tmp_dir }}/argocd-ingress.yaml"

@@ -1,0 +1,59 @@
+---
+# Download links & checksums
+kubernetes_containerd_link: "https://github.com/containerd/containerd/releases/download/v2.4.1/containerd-2.4.1-linux-amd64.tar.gz"
+kubernetes_containerd_checksum: "d65eda6a188aac1006848d8060099be88ba9c4bcddbfd9a23a961194710d0dd4"
+kubernetes_containerd_service: "https://raw.githubusercontent.com/containerd/containerd/main/containerd.service"
+
+kubernetes_runc_link: "https://github.com/opencontainers/runc/releases/download/v1.5.2/runc.amd64"
+
+kubernetes_cni_plugins_link: "https://github.com/containernetworking/plugins/releases/download/v1.9.1/cni-plugins-linux-amd64-v1.9.1.tgz"
+kubernetes_cni_plugins_checksum: "b98f74a0f8522f0a83867178729c1aa70f2158f90c45a2ca8fa791db1c76b303"
+
+kubernetes_cilium_cli_link: "https://github.com/cilium/cilium-cli/releases/download/v0.20.1/cilium-linux-amd64.tar.gz"
+kubernetes_cilium_cli_checksum: "24e817dcfcc8a12e325ce7547617bcbcf171c5b0b335bb24d2bb1207ba047f61"
+
+# Manifest URLs
+kubernetes_metallb_link: "https://raw.githubusercontent.com/metallb/metallb/v0.15.3/config/manifests/metallb-native.yaml"
+kubernetes_haproxy_ingress_link: >-
+  https://raw.githubusercontent.com/haproxytech/kubernetes-ingress/06fc1b4667a3372197597766a8f9ab7e7125d690/deploy/haproxy-ingress.yaml
+kubernetes_certmanager_link: "https://github.com/cert-manager/cert-manager/releases/download/v1.21.2/cert-manager.yaml"
+kubernetes_metrics_server_link: "https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml"
+kubernetes_argocd_link: "https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml"
+
+# OS Packages
+kubernetes_debian_prereq_packages:
+  - apt-transport-https
+  - ca-certificates
+  - curl
+  - gpg
+
+kubernetes_debian_packages:
+  - kubelet
+  - kubeadm
+  - kubectl
+  - nfs-common
+
+kubernetes_debian_hold_packages:
+  - kubelet
+  - kubeadm
+  - kubectl
+
+# Kernel modules & Sysctl parameters
+kubernetes_kernel_modules:
+  - overlay
+  - br_netfilter
+
+kubernetes_sysctl_settings:
+  - net.bridge.bridge-nf-call-iptables
+  - net.bridge.bridge-nf-call-ip6tables
+  - net.ipv4.ip_forward
+  - net.ipv6.conf.all.forwarding
+  - net.ipv6.conf.default.forwarding
+
+# Internal paths
+kubernetes_apt_keyring_path: "/etc/apt/keyrings/kubernetes-apt-keyring.asc"
+kubernetes_apt_repo_file: "kubernetes.list"
+kubernetes_containerd_config_path: "/etc/containerd/config.toml"
+kubernetes_runc_bin_path: "/usr/local/sbin/runc"
+kubernetes_cni_bin_dir: "/opt/cni/bin"
+kubernetes_manifests_tmp_dir: "/tmp/manifests"
