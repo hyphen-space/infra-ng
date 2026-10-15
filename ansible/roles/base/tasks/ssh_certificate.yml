@@ -10,6 +10,14 @@
   ansible.builtin.package:
     name: tar
     state: present
+  when: ansible_facts['os_family'] != "Chimera"
+
+- name: Install gtar
+  become: true
+  ansible.builtin.package:
+    name: gtar
+    state: present
+  when: ansible_facts['os_family'] == "Chimera"
 
 - name: Extract step-cli tgz
   ansible.builtin.unarchive:
@@ -179,7 +187,7 @@
       # Path to the private key and certificate
       HostKey /etc/ssh/ssh_host_ecdsa_key
       HostCertificate /etc/ssh/ssh_host_ecdsa_key-cert.pub
-  notify: Restart ssh
+  notify: Restart ssh ({{ ansible_facts['service_mgr'] }})
 
 - name: Set key rotation
   ansible.builtin.cron:
