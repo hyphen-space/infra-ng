@@ -4,7 +4,7 @@
   ansible.builtin.systemd:
     daemon_reload: true
 
-- name: Restart node_exporter
+- name: Restart node_exporter service (systemd)
   become: true
   ansible.builtin.systemd:
     name: node_exporter
