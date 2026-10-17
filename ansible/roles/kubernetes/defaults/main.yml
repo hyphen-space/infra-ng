@@ -1,0 +1,57 @@
+---
+# Cluster nodes & endpoints
+kubernetes_domain_suffix: "hyphenspace.net"
+kubernetes_apiserver_port: 6443
+kubernetes_control_plane_endpoint: "{{ inventory_hostname }}.{{ kubernetes_domain_suffix }}:{{ kubernetes_apiserver_port }}"
+
+# Cluster version
+kubernetes_version: "1.37"
+
+# System user & kubeconfig
+kubernetes_user: "{{ ansible_user }}"
+kubernetes_group: "{{ ansible_user }}"
+kubernetes_user_home: "/home/{{ kubernetes_user }}"
+kubernetes_kubeconfig_dir: "{{ kubernetes_user_home }}/.kube"
+kubernetes_kubeconfig_path: "{{ kubernetes_kubeconfig_dir }}/config"
+
+# Networking & Pod CIDRs
+kubernetes_pod_network_cidr: "10.244.0.0/16,fd00:10:244::/64"
+kubernetes_service_cidr: "10.96.0.0/16,fd00:10:96::/112"
+kubernetes_cilium_ipv4_pod_cidr: "10.244.0.0/16"
+kubernetes_cilium_ipv6_pod_cidr: "fd00:10:244::/64"
+kubernetes_cilium_ipv6_node_mask_size: 80
+kubernetes_cilium_ipv4_enabled: true
+kubernetes_cilium_ipv6_enabled: true
+
+# MetalLB
+kubernetes_metallb_namespace: "metallb-system"
+kubernetes_metallb_pool_name: "ippool"
+kubernetes_metallb_ips: "10.20.30.13-10.20.30.15"
+kubernetes_metallb_ipv6_ips: "2001:569:7d6e:6700::13-2001:569:7d6e:6700::15"
+
+# Ingress controller
+kubernetes_haproxy_namespace: "haproxy-controller"
+kubernetes_ingress_class_name: "haproxy"
+kubernetes_ingress_controller_value: "haproxy.org/ingress-controller/haproxy"
+
+# Namespaces & Hostnames
+kubernetes_certmanager_namespace: "cert-manager"
+kubernetes_cluster_issuer_name: "certhaus-issuer"
+kubernetes_step_ca_acme_url: "https://ca.{{ kubernetes_domain_suffix }}:9000/acme/acme/directory"
+kubernetes_step_ca_bundle: >-
+  LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUJ4ekNDQVc2Z0F3SUJBZ0lRRXc1VUp2dEthdEVCU2plcGNQS1JZVEFLQmdncWhrak9QUVFEQWpBdU1SRXcKRHdZRFZRUUtFd2hqWlhKMGFHRjFjekVaTUJjR0ExVUVBeE1RWTJWeWRHaGhkWE1nVW05dmRDQkRRVEFlRncweQpOREEwTWpneE9UUTVORE5hRncwek5EQTBNall4T1RRNU5ETmFNRFl4RVRBUEJnTlZCQW9UQ0dObGNuUm9ZWFZ6Ck1TRXdId1lEVlFRREV4aGpaWEowYUdGMWN5QkpiblJsY20xbFpHbGhkR1VnUTBFd1dUQVRCZ2NxaGtqT1BRSUIKQmdncWhrak9QUU1CQndOQ0FBUzU1K041aE15WE8vR1hmSVhEQ09kdmZRUm1UVFFWSDRoYkc0OVFLdW45aUlZVQprbi9IdmpIMHJ0elBlZ2dndVpCeGppTlYrVXFINW9iZ0ExcmxTUGVpbzJZd1pEQU9CZ05WSFE4QkFmOEVCQU1DCkFRWXdFZ1lEVlIwVEFRSC9CQWd3QmdFQi93SUJBREFkQmdOVkhRNEVGZ1FVc0loTHpMbElxZ1JERHJXWWZYZG8KQ1kwNHJ4OHdId1lEVlIwakJCZ3dGb0FVZzQzNElIb2wxQ0lOVkhmQUpOMHQxV0RYZjhrd0NnWUlLb1pJemowRQpBd0lEUndBd1JBSWdiNHRsT3F4UWZrTk9QWGZsQklzWFJUME9RemZKb3NyNkxSWDBoMHI3aSt3Q0lHeGZ0Qyt2CnhWZ2ZxNGFGa3dDWllTSlhRcHAzalVlOXhUTmF3RGt1Y2RjeAotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+kubernetes_argocd_namespace: "argocd"
+kubernetes_argocd_hostname: "argocd.{{ kubernetes_domain_suffix }}"
+
+# Taints
+kubernetes_control_plane_taint_key: "node-role.kubernetes.io/control-plane"
+kubernetes_control_plane_taint_effect: "NoSchedule"
+
+# Wait timeouts
+kubernetes_wait_timeout_default: 360
+kubernetes_wait_timeout_long: 600
+kubernetes_wait_sleep_default: 10
+
+# Sysctl / Inotify limits
+kubernetes_sysctl_max_user_instances: "512"
+kubernetes_sysctl_max_user_watches: "524288"

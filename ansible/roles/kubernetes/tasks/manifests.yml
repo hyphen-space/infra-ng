@@ -248,6 +248,9 @@
     namespace: "{{ kubernetes_argocd_namespace }}"
     wait_sleep: "{{ kubernetes_wait_sleep_default }}"
     wait_timeout: "{{ kubernetes_wait_timeout_default }}"
+    wait_condition:
+      type: Available
+      status: "True"
 
 - name: Create argocd ingress
   kubernetes.core.k8s:

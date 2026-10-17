@@ -13,7 +13,7 @@
         - node_exporter
 
 - name: Setup single-node Kubernetes cluster
-  hosts: pods
+  hosts: k8s
   become: false
   tags:
     - kubernetes
