@@ -15,6 +15,7 @@ postinstall = ["hk install --mise" , { task = "setup" }]
 _.python.venv = ".venv"
 REQUESTS_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
 ANSIBLE_CONFIG = "{{ config_root }}/ansible/ansible.cfg"
+IGNORED_DIRECTORIES = ".git, .venv, .ansible"
 
 [tasks.setup]
 run = [

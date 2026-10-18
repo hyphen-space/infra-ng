@@ -1,0 +1,124 @@
+---
+- name: Set hostname
+  become: true
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: Upgrade apt packages
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: true
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Install prerequisite apt packages
+  become: true
+  ansible.builtin.apt:
+    name: "{{ kubernetes_debian_prereq_packages }}"
+    update_cache: true
+    state: present
+  when: ansible_facts['os_family'] == "Debian"
+
+### configure k8s repos
+### debian
+- name: Add kubernetes apt repository key.
+  become: true
+  ansible.builtin.get_url:
+    url: "https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_version }}/deb/Release.key"
+    dest: "{{ kubernetes_apt_keyring_path }}"
+    mode: "0644"
+    force: true
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Add k8s repository into sources list
+  become: true
+  ansible.builtin.deb822_repository:
+    name: "{{ kubernetes_apt_repo_file }}"
+    types: [deb]
+    uris: "https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_version }}/deb/"
+    suites: [/]
+    signed_by: "{{ kubernetes_apt_keyring_path }}"
+    state: present
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Install k8s packages
+  become: true
+  ansible.builtin.package:
+    name: "{{ kubernetes_debian_packages }}"
+    update_cache: true
+    state: present
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Hold Kubernetes packages (kubelet, kubeadm, kubectl)
+  become: true
+  ansible.builtin.dpkg_selections:
+    name: "{{ held_packages }}"
+    selection: hold
+  loop: "{{ kubernetes_debian_hold_packages }}"
+  loop_control:
+    loop_var: held_packages
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Disable swap for the current session
+  become: true
+  ansible.builtin.command:
+    cmd: swapoff -a
+  when: ansible_facts['swaptotal_mb'] > 0
+  changed_when: true
+
+- name: Remove swapfile from /etc/fstab
+  become: true
+  ansible.posix.mount:
+    name: swap
+    fstype: swap
+    state: absent
+
+- name: Configure Kubernetes kernel modules to load on boot
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/k8s.conf
+    mode: "0644"
+    content: "{{ (kubernetes_kernel_modules | join('\n')) + '\n' }}"
+
+- name: Load Kubernetes kernel modules into running kernel
+  become: true
+  community.general.modprobe:
+    name: "{{ kernel_modules }}"
+    state: present
+    persistent: present
+  loop: "{{ kubernetes_kernel_modules }}"
+  loop_control:
+    loop_var: kernel_modules
+
+- name: Create /etc/sysctl.d/k8s.conf
+  become: true
+  ansible.builtin.file:
+    path: /etc/sysctl.d/k8s.conf
+    state: touch
+    mode: u=rw,g=r,o=r
+    modification_time: preserve
+    access_time: preserve
+
+- name: Configure Kubernetes networking and forwarding sysctl settings
+  become: true
+  ansible.posix.sysctl:
+    name: "{{ sysctl_setting }}"
+    state: present
+    value: "1"
+    sysctl_file: /etc/sysctl.d/k8s.conf
+    reload: true
+  loop: "{{ kubernetes_sysctl_settings }}"
+  loop_control:
+    loop_var: sysctl_setting
+
+- name: Configure inotify limits for high density pod scheduling
+  become: true
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+    sysctl_file: /etc/sysctl.d/k8s.conf
+    reload: true
+  loop:
+    - { key: "fs.inotify.max_user_instances", value: "{{ kubernetes_sysctl_max_user_instances }}" }
+    - { key: "fs.inotify.max_user_watches", value: "{{ kubernetes_sysctl_max_user_watches }}" }

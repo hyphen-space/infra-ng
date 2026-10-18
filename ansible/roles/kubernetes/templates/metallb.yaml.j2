@@ -1,0 +1,18 @@
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: "{{ kubernetes_metallb_pool_name }}"
+  namespace: "{{ kubernetes_metallb_namespace }}"
+spec:
+  addresses:
+  - {{ kubernetes_metallb_ips }}
+  - {{ kubernetes_metallb_ipv6_ips }}
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: l2advertisement
+  namespace: "{{ kubernetes_metallb_namespace }}"
+spec:
+  ipAddressPools:
+  - "{{ kubernetes_metallb_pool_name }}"

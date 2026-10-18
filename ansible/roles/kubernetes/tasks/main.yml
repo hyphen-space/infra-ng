@@ -1,0 +1,12 @@
+---
+- name: Basic OS and component setup
+  ansible.builtin.include_tasks: "{{ item }}"
+  loop:
+    - prepare_os.yml
+    - gather_components.yml
+
+- name: Control plane and manifest configuration
+  ansible.builtin.include_tasks: "{{ item }}"
+  loop:
+    - control_plane.yml
+    - manifests.yml

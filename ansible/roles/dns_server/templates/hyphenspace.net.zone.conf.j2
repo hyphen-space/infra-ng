@@ -1,0 +1,83 @@
+$ORIGIN hyphenspace.net.
+$TTL 3600
+
+@                  IN SOA   ns1.hyphenspace.net. contact.hyphenspace.net. (
+                   {{ dns_server_zone_serial }}      ; serial
+                   4h              ; refresh
+                   15m             ; retry
+                   7d              ; expire
+                   4h)             ; negative
+
+
+@                  IN NS    pi.hyphenspace.net.
+@                  IN NS    pi4.hyphenspace.net.
+@                  IN A     10.20.30.6
+@                  IN AAAA  2001:569:7d6e:6700:f9b2:6dd5:c6f3:9069
+
+nfs-data           IN A     10.20.30.4
+incus              IN A     10.20.30.4
+desktop            IN A     10.20.30.5
+pi3                IN A     10.20.30.6
+k8s-prod-01        IN A     10.20.30.7
+pods               IN A     10.20.30.8
+containerhost      IN A     10.20.30.9
+pi4                IN A     10.20.30.10
+target             IN A     10.20.30.11
+nfs                IN A     10.20.30.12
+ingress            IN A     10.20.30.13
+ssh.gitea          IN A     10.20.30.14
+windows            IN A     10.20.30.16
+k8s-dev-01         IN A     10.20.30.17
+k8s-dev-02         IN A     10.20.30.18
+rockpi             IN A     10.20.30.19
+k3s03              IN A     10.20.30.19
+ubuntu             IN A     10.20.30.20
+almalinux          IN A     10.20.30.21
+archlinux          IN A     10.20.30.22
+k3s01              IN A     10.20.30.23
+
+k3s04              IN A     10.11.12.4
+k3s02              IN A     10.11.12.6
+
+pi3                IN AAAA  2001:569:7d6e:6700:f9b2:6dd5:c6f3:9069
+pi4                IN AAAA  2001:569:7d6e:6700:2301:ea3d:6be2:394c
+ingress            IN AAAA  2001:569:7d6e:6700::13
+
+www                IN CNAME @
+
+ca                 IN CNAME containerhost.hyphenspace.net.
+
+argocd             IN CNAME ingress.hyphenspace.net.
+actual             IN CNAME ingress.hyphenspace.net.
+bitwarden          IN CNAME ingress.hyphenspace.net.
+code               IN CNAME ingress.hyphenspace.net.
+cyberchef          IN CNAME ingress.hyphenspace.net.
+freshrss           IN CNAME ingress.hyphenspace.net.
+gitea              IN CNAME ingress.hyphenspace.net.
+glance             IN CNAME ingress.hyphenspace.net.
+jellyfin           IN CNAME ingress.hyphenspace.net.
+komga              IN CNAME ingress.hyphenspace.net.
+linkding           IN CNAME ingress.hyphenspace.net.
+longhorn           IN CNAME ingress.hyphenspace.net.
+papra              IN CNAME ingress.hyphenspace.net.
+plex               IN CNAME ingress.hyphenspace.net.
+torrents           IN CNAME ingress.hyphenspace.net.
+tools              IN CNAME ingress.hyphenspace.net.
+
+ai                 IN CNAME www.hyphenspace.net.
+alertmanager       IN CNAME www.hyphenspace.net.
+comet              IN CNAME www.hyphenspace.net.
+binternet          IN CNAME www.hyphenspace.net.
+edgerouter         IN CNAME www.hyphenspace.net.
+grafana            IN CNAME www.hyphenspace.net.
+homeassistant      IN CNAME www.hyphenspace.net.
+prometheus         IN CNAME www.hyphenspace.net.
+push               IN CNAME www.hyphenspace.net.
+pve1               IN CNAME www.hyphenspace.net.
+registry           IN CNAME www.hyphenspace.net.
+redlib             IN CNAME www.hyphenspace.net.
+unifi              IN CNAME www.hyphenspace.net.
+
+invidious          IN CNAME www.hyphenspace.net.
+
+

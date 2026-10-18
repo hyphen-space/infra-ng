@@ -1,0 +1,90 @@
+---
+- name: Check if control plane is part of cluster (by checking kubelet status)
+  ansible.builtin.systemd:
+    name: kubelet.service
+  register: kubernetes_kubelet_service
+  changed_when: false
+
+- name: Initialize cluster
+  become: true
+  ansible.builtin.command: >-
+    kubeadm init
+    --control-plane-endpoint "{{ kubernetes_control_plane_endpoint }}"
+    --upload-certs
+    --pod-network-cidr="{{ kubernetes_pod_network_cidr }}"
+    --service-cidr="{{ kubernetes_service_cidr }}"
+  when: kubernetes_kubelet_service.status.ActiveState != "active"
+  changed_when: true
+
+- name: Create .kube directory if it does not exist
+  ansible.builtin.file:
+    path: "{{ kubernetes_kubeconfig_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Copy admin.conf to user kubeconfig
+  become: true
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: "{{ kubernetes_kubeconfig_path }}"
+    remote_src: true
+    owner: "{{ kubernetes_user }}"
+    group: "{{ kubernetes_group }}"
+    mode: u=rw,g=r,o=r
+  when: kubernetes_kubelet_service.status.ActiveState != "active"
+
+- name: Register kubeadm join command
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail &&
+      sudo kubeadm token create --print-join-command
+      --certificate-key $(sudo kubeadm init phase upload-certs --upload-certs | tail -1)
+    executable: /bin/bash
+  register: kubernetes_kubeadm_join_command
+  changed_when: false
+
+- name: Download Cilium CLI and check hash
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ kubernetes_cilium_cli_link }}"
+    dest: /usr/local/bin/cilium-linux-amd64.tar.gz
+    checksum: "sha256:{{ kubernetes_cilium_cli_checksum }}"
+    mode: "0644"
+
+- name: Untar Cilium CLI into /usr/local/bin
+  become: true
+  ansible.builtin.unarchive:
+    src: /usr/local/bin/cilium-linux-amd64.tar.gz
+    dest: /usr/local/bin
+    remote_src: true
+
+- name: Install cilium
+  ansible.builtin.shell: |
+    cilium install \
+      --helm-set ipv4.enabled={{ kubernetes_cilium_ipv4_enabled | lower }} \
+      --helm-set ipv6.enabled={{ kubernetes_cilium_ipv6_enabled | lower }} \
+      --helm-set ipam.operator.clusterPoolIPv4PodCIDRList="{{ '{' + kubernetes_cilium_ipv4_pod_cidr + '}' }}" \
+      --helm-set ipam.operator.clusterPoolIPv6PodCIDRList="{{ '{' + kubernetes_cilium_ipv6_pod_cidr + '}' }}" \
+      --helm-set ipam.operator.clusterPoolIPv6MaskSize={{ kubernetes_cilium_ipv6_node_mask_size }}
+  when: kubernetes_kubelet_service.status.ActiveState != "active"
+  changed_when: true
+
+- name: Ensure manifests directory exists
+  ansible.builtin.file:
+    path: "{{ kubernetes_manifests_tmp_dir }}"
+    state: directory
+    owner: "{{ kubernetes_user }}"
+    group: "{{ kubernetes_group }}"
+    mode: "0755"
+
+- name: Template k8s manifests
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ kubernetes_manifests_tmp_dir }}/{{ item }}"
+    owner: "{{ kubernetes_user }}"
+    group: "{{ kubernetes_group }}"
+    mode: "0644"
+  loop:
+    - metallb.yaml
+    - cluster-issuer.yaml
+    - argocd-ingress.yaml

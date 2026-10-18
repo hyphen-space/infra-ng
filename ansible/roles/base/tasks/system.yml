@@ -1,4 +1,9 @@
 ---
+- name: Check if .bashrc exists
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['env']['HOME'] }}/.bashrc"
+  register: base_bashrc_file
+
 - name: Insert prompt to .bashrc
   ansible.builtin.lineinfile:
     path: "{{ ansible_facts['env']['HOME'] }}/.bashrc"
@@ -7,3 +12,4 @@
     owner: "{{ ansible_facts['user_id'] }}"
     group: "{{ ansible_facts['user_gid'] }}"
     mode: "0644"
+  when: base_bashrc_file.stat.exists

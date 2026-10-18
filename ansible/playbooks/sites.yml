@@ -1,7 +1,29 @@
 ---
 - name: Baseline all infrastructure nodes
-  hosts: incus:tagged_with_ssh
+  hosts: all
   become: false
+  tags:
+    - base
   roles:
     - role: base
+      tags:
+        - base_role
     - role: node_exporter
+      tags:
+        - node_exporter
+
+- name: Setup single-node Kubernetes cluster
+  hosts: k8s
+  become: false
+  tags:
+    - kubernetes
+  roles:
+    - role: kubernetes
+
+- name: Setup DNS server
+  hosts: dns
+  become: false
+  tags:
+    - dns
+  roles:
+    - role: dns_server

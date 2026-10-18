@@ -1,0 +1,110 @@
+---
+### containerd
+- name: Download containerd and check hash
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ kubernetes_containerd_link }}"
+    dest: /tmp/containerd.tar.gz
+    checksum: "sha256:{{ kubernetes_containerd_checksum }}"
+    mode: "0644"
+
+- name: Untar containerd into /usr/local
+  become: true
+  ansible.builtin.unarchive:
+    src: /tmp/containerd.tar.gz
+    dest: /usr/local
+    remote_src: true
+
+- name: Ensure /usr/local/lib/systemd/system/ exists
+  become: true
+  ansible.builtin.file:
+    path: /usr/local/lib/systemd/system/
+    state: directory
+    mode: "0644"
+
+- name: Download containerd service
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ kubernetes_containerd_service }}"
+    dest: /usr/local/lib/systemd/system/containerd.service
+    mode: "0644"
+
+- name: Ensure /etc/containerd/ exists
+  become: true
+  ansible.builtin.file:
+    path: /etc/containerd/
+    state: directory
+    mode: "0644"
+
+- name: Check if containerd config exists
+  become: true
+  ansible.builtin.stat:
+    path: "{{ kubernetes_containerd_config_path }}"
+  register: kubernetes_containerd_config
+
+- name: Set default containerd config
+  become: true
+  ansible.builtin.shell:
+    cmd: set -o pipefail && /usr/local/bin/containerd config default | tee {{ kubernetes_containerd_config_path }}
+    executable: /bin/bash
+  when: not kubernetes_containerd_config.stat.exists
+  changed_when: true
+
+- name: Configure systemd cgroup driver for containerd
+  become: true
+  ansible.builtin.replace:
+    path: "{{ kubernetes_containerd_config_path }}"
+    regexp: "SystemdCgroup \\= false"
+    replace: "SystemdCgroup = true"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure containerd.service is enabled and started
+  become: true
+  ansible.builtin.systemd_service:
+    state: started
+    daemon_reload: true
+    enabled: true
+    name: containerd
+
+### runc
+- name: Download runc
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ kubernetes_runc_link }}"
+    dest: "{{ kubernetes_runc_bin_path }}"
+    mode: "755"
+
+### cni plugins
+- name: Ensure /opt/cni/bin exists
+  become: true
+  ansible.builtin.file:
+    path: "{{ kubernetes_cni_bin_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Download cni plugins and check hash
+  ansible.builtin.get_url:
+    url: "{{ kubernetes_cni_plugins_link }}"
+    dest: /tmp/cni.tar.gz
+    checksum: "sha256:{{ kubernetes_cni_plugins_checksum }}"
+    mode: "0644"
+
+- name: Untar CNI plugins into /opt/cni/bin
+  become: true
+  ansible.builtin.unarchive:
+    src: /tmp/cni.tar.gz
+    dest: "{{ kubernetes_cni_bin_dir }}"
+    owner: root
+    group: root
+    remote_src: true
+
+- name: Ensure /opt/cni/bin is owned by root
+  become: true
+  ansible.builtin.file:
+    path: "{{ kubernetes_cni_bin_dir }}"
+    owner: root
+    group: root
+    state: directory
+    mode: "0755"

@@ -1,0 +1,150 @@
+---
+- name: Set serial number
+  ansible.builtin.set_fact:
+    dns_server_zone_serial: "{{ ansible_facts['date_time']['epoch'] }}"
+
+- name: Check if local DNS is already working
+  ansible.builtin.command: getent hosts google.com
+  register: dns_server_local_dns_check
+  changed_when: false
+  failed_when: false
+
+- name: Force upstream DNS (Bootstrap mode)
+  ansible.builtin.copy:
+    dest: "{{ dns_server_resolv_conf_path }}"
+    mode: "0644"
+    content: |
+      nameserver 8.8.8.8
+      nameserver 1.1.1.1
+  when: dns_server_local_dns_check.rc != 0
+
+- name: Install Unbound, NSD, and UFW via apk
+  become: true
+  community.general.apk:
+    name:
+      - unbound
+      - nsd
+      - ufw
+    state: present
+    update_cache: true
+
+- name: Allow SSH (Port 22)
+  become: true
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+
+- name: Allow DNS (Port 53 TCP)
+  become: true
+  community.general.ufw:
+    rule: allow
+    port: "53"
+    proto: tcp
+
+- name: Allow DNS (Port 53 UDP)
+  become: true
+  community.general.ufw:
+    rule: allow
+    port: "53"
+    proto: udp
+
+- name: Enable UFW firewall
+  become: true
+  community.general.ufw:
+    state: enabled
+
+- name: Create zones folders
+  become: true
+  ansible.builtin.file:
+    path: "/etc/nsd/zones/"
+    state: directory
+    owner: "_nsd"
+    group: "_nsd"
+    mode: "0755"
+
+- name: Configure hyphenspace zonefile
+  become: true
+  ansible.builtin.template:
+    src: hyphenspace.net.zone.conf.j2
+    dest: /etc/nsd/zones/hyphenspace.net.zone
+    owner: "_nsd"
+    group: "_nsd"
+    mode: "0644"
+  notify:
+    - Restart nsd
+    - Restart unbound
+
+- name: Configure reddit zonefile
+  become: true
+  ansible.builtin.template:
+    src: reddit.com.zone.conf.j2
+    dest: /etc/nsd/zones/reddit.com.zone
+    owner: "_nsd"
+    group: "_nsd"
+    mode: "0644"
+  notify:
+    - Restart nsd
+    - Restart unbound
+
+- name: Get stats of the blocklist file
+  ansible.builtin.stat:
+    path: /etc/blocklist.txt
+  register: dns_server_blocklist_file
+
+- name: Download the unbound blocklist
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ dns_server_blocklist_url }}"
+    dest: "{{ dns_server_blocklist_path }}"
+    mode: "0644"
+    owner: "_unbound"
+    group: "_unbound"
+  when: (ansible_facts['date_time']['epoch'] | int) - (dns_server_blocklist_file.stat.mtime | int) > 1209600
+
+- name: Copy NSD configuration
+  become: true
+  ansible.builtin.copy:
+    src: nsd.conf
+    dest: "{{ dns_server_nsd_conf_path }}"
+    mode: "0644"
+    owner: "_nsd"
+    group: "_nsd"
+    validate: "nsd-checkconf %s"
+  notify:
+    - Restart nsd
+    - Restart unbound
+
+- name: Copy Unbound configuration
+  become: true
+  ansible.builtin.template:
+    src: unbound.conf.j2
+    dest: "{{ dns_server_unbound_conf_path }}"
+    mode: "0644"
+    owner: "_unbound"
+    group: "_unbound"
+    validate: "unbound-checkconf %s"
+  notify: Restart unbound
+
+- name: Enable Unbound service (dinit)
+  become: true
+  ansible.builtin.command: dinitctl enable unbound
+  register: dns_server_enable_unbound
+  changed_when: "'enabled' in dns_server_enable_unbound.stdout"
+  failed_when: false
+
+- name: Enable NSD service (dinit)
+  become: true
+  ansible.builtin.command: dinitctl enable nsd
+  register: dns_server_enable_nsd
+  changed_when: "'enabled' in dns_server_enable_nsd.stdout"
+  failed_when: false
+
+- name: Enforce localhost in resolv.conf
+  become: true
+  ansible.builtin.copy:
+    dest: "{{ dns_server_resolv_conf_path }}"
+    mode: "0644"
+    content: |
+      search hyphenspace.net
+      nameserver 127.0.0.1

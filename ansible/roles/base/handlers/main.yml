@@ -1,6 +1,11 @@
 ---
-- name: Restart ssh
+- name: Restart ssh (systemd)
   become: true
   ansible.builtin.service:
     name: "{{ base_ssh_service_name }}"
     state: restarted
+
+- name: Restart ssh (dinit)
+  become: true
+  ansible.builtin.command: dinitctl restart {{ base_ssh_service_name }}
+  changed_when: true

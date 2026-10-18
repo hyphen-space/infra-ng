@@ -1,6 +1,0 @@
----
-plugin: community.general.incus
-host_fqdn: false
-host_domain: hyphenspace.net
-remotes:
-  - incus
