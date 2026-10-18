@@ -1,0 +1,44 @@
+server:
+  use-syslog: yes
+  do-not-query-localhost: no
+
+  edns-buffer-size: 1232
+  max-udp-size: 1232
+
+  interface-automatic: no
+  interface: 0.0.0.0  # Listen on all available interfaces, adjust as needed
+  interface: ::0       # Listen on all available IPv6 interfaces
+
+  include: {{ dns_server_blocklist_path }}
+
+  outgoing-port-permit: 32768-60999
+  outgoing-port-avoid: 0-32767
+  outgoing-port-avoid: 61000-65535
+
+  access-control: 127.0.0.0/8 allow
+  access-control: 10.20.30.0/24 allow 
+  access-control: 10.11.12.0/24 allow  
+  access-control: 10.10.100.1/32 allow  
+  access-control: 192.168.2.0/24 allow  
+  access-control: 192.168.3.0/24 allow  
+  access-control: 192.168.3.0/24 allow  
+
+  access-control: 2001:569:7d6e:6700::/64 allow
+  access-control: fdd2:11a4:113:c55::1/64 allow
+
+  prefetch: yes
+  prefetch-key: yes
+  cache-min-ttl: 300
+  serve-expired: yes
+
+forward-zone:
+    name: "ip.hyphenspace.net."
+    forward-addr: 1.1.1.1
+    
+stub-zone:
+    name: "hyphenspace.net."
+    stub-addr: 127.0.0.1@5353
+
+stub-zone:
+    name: "reddit.com."
+    stub-addr: 127.0.0.1@5353

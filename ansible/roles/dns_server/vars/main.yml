@@ -1,0 +1,6 @@
+---
+dns_server_unbound_conf_path: /etc/unbound/unbound.conf
+dns_server_nsd_conf_path: /etc/nsd/nsd.conf
+dns_server_blocklist_path: /etc/blocklist.txt
+dns_server_resolv_conf_path: /etc/resolv.conf
+dns_server_blocklist_url: "https://small.oisd.nl/unbound"

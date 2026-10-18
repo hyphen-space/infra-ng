@@ -1,0 +1,10 @@
+---
+- name: Restart unbound
+  become: true
+  ansible.builtin.command: dinitctl restart unbound
+  changed_when: true
+
+- name: Restart nsd
+  become: true
+  ansible.builtin.command: dinitctl restart nsd
+  changed_when: true

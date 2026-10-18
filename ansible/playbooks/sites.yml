@@ -19,3 +19,11 @@
     - kubernetes
   roles:
     - role: kubernetes
+
+- name: Setup DNS server
+  hosts: dns
+  become: false
+  tags:
+    - dns
+  roles:
+    - role: dns_server

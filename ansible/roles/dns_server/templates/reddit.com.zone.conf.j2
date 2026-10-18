@@ -1,0 +1,21 @@
+$ORIGIN reddit.com.
+$TTL 3600
+
+@                  IN SOA   ns1.hyphenspace.net. contact.hyphenspace.net. (
+                   {{ dns_server_zone_serial }}      ; serial
+                   4h              ; refresh
+                   15m             ; retry
+                   7d              ; expire
+                   4h)             ; negative
+
+
+                   IN NS    ns1.hyphenspace.net.
+                   IN NS    ns2.hyphenspace.net.
+@                  IN A     10.20.30.6
+@                  IN AAAA  2001:569:7d6e:6700:f9b2:6dd5:c6f3:9069
+
+www                IN A     10.20.30.6
+old                IN A     10.20.30.6
+
+www                IN AAAA  2001:569:7d6e:6700:f9b2:6dd5:c6f3:9069
+old                IN AAAA  2001:569:7d6e:6700:f9b2:6dd5:c6f3:9069
