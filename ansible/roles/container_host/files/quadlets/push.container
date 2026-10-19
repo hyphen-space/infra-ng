@@ -1,0 +1,13 @@
+[Container]
+Image=docker.io/library/registry:3
+ContainerName=push
+AutoUpdate=registry
+PublishPort=5001:5000
+Volume=push.volume:/var/lib/registry
+Environment=OTEL_TRACES_EXPORTER=none
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

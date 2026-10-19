@@ -1,0 +1,28 @@
+# $HOME/.config/containers/systemd/invidious/invidious-db
+[Unit]
+Description=Invidious postgres
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
+
+[Container]
+Image=docker.io/library/postgres:14
+ContainerName=invidious-db
+AutoUpdate=registry
+
+Network=invidious.network
+HostName=invidious-db
+
+Volume=invidious-db:/var/lib/postgresql/data:Z
+
+Environment=POSTGRES_DB=invidious
+Environment=POSTGRES_USER=kemal
+Environment=POSTGRES_PASSWORD={{ "container_host_postgres_password "}}
+
+# NOTE: Alternatively, set password as a podman secret
+# `printf 'my-postgres-password' | podman secret create --replace invidious-db-pw -`
+# Secret=invidious-db-pw,type=env,target=POSTGRES_PASSWORD

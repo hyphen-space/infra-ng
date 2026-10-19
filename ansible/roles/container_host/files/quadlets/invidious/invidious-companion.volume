@@ -1,0 +1,3 @@
+# $HOME/.config/containers/systemd/invidious/invidious-companion.volume
+[Volume]
+VolumeName=invidious-companion-cache

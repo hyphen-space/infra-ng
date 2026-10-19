@@ -1,0 +1,3 @@
+# $HOME/.config/containers/systemd/invidious/invidious-db.volume
+[Volume]
+VolumeName=invidious-db

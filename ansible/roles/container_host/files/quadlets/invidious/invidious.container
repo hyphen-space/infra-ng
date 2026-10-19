@@ -1,0 +1,25 @@
+# $HOME/.config/containers/systemd/invidious/invidious.container
+[Unit]
+Description=Invidious
+Requires=invidious-db.service
+After=invidious-db.service
+Requires=invidious-companion.service
+After=invidious-companion.service
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
+
+[Container]
+Image=quay.io/invidious/invidious:latest
+ContainerName=invidious
+AutoUpdate=registry
+PublishPort=3000:3000
+
+Network=invidious.network
+HostName=invidious
+
+Volume=./config.yml:/invidious/config/config.yml:Z
