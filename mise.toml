@@ -4,12 +4,14 @@ betterleaks = "1.9.0"
 checkov = "latest"
 gcloud = "latest"
 hk = { version = "2.6.0", workflow = "release.yml" }
+node = "24"
+oxfmt = "latest"
 terraform = "1.16"
 tflint = "0.64"
 uv = "latest"
 
 [hooks]
-postinstall = ["hk install --mise" , { task = "setup" }]
+postinstall = ["hk install --mise", { task = "setup" }]
 
 [env]
 _.python.venv = ".venv"
@@ -19,8 +21,11 @@ IGNORED_DIRECTORIES = ".git, .venv, .ansible"
 
 [tasks.setup]
 run = [
-    "uv sync --frozen",
-    "uv run ansible-galaxy install -r ansible/requirements.yml",
+  "uv sync --frozen",
+  "uv run ansible-galaxy install -r ansible/requirements.yml",
+  "git config commit.gpgsign true",
+  "git config gpg.format ssh",
+  "git config user.signingkey ~/.ssh/id_ed25519.pub",
 ]
 
 ## Terraform tasks
@@ -41,10 +46,7 @@ done
 
 [tasks."terraform:lint"]
 description = "Lint Terraform code using tflint"
-run = [
-    "tflint --chdir=terraform --init",
-    "tflint --chdir=terraform --recursive",
-]
+run = ["tflint --chdir=terraform --init", "tflint --chdir=terraform --recursive"]
 
 [tasks."terraform:check"]
 description = "Validate the configuration"
@@ -53,7 +55,10 @@ depends = ["terraform:format", "terraform:validate", "terraform:lint"]
 ## Ansible tasks
 [tasks."ansible:lint"]
 description = "Run ansible-lint on the playbooks"
-run = "ansible-lint --profile production --format pep8 ansible"
+run = [
+  "ansible-lint --profile production --format pep8 ansible",
+  "oxfmt --no-error-on-unmatched-pattern",
+]
 
 [tasks.check]
 description = "Run all checks"
@@ -62,15 +67,13 @@ depends = ["terraform:check", "ansible:lint"]
 ## Security tasks
 [tasks.scan]
 description = "Scan the repository for leaked secrets using Betterleaks"
-run = [
-    "betterleaks git . --redact --verbose --no-banner",
-    "checkov --directory . --quiet",
-]
+run = ["betterleaks git . --redact --verbose --no-banner", "checkov --directory . --quiet"]
 
 ## Automatically fix linting issues where possible
 [tasks.fix]
 description = "Automatically fix linting issues where possible"
 run = [
-    "ansible-lint --profile production --fix ansible/",
-    "terraform -chdir=terraform fmt -recursive",
+  "oxfmt --no-error-on-unmatched-pattern",
+  "ansible-lint --profile production --fix ansible/",
+  "terraform -chdir=terraform fmt -recursive",
 ]
