@@ -27,3 +27,11 @@
     - dns
   roles:
     - role: dns_server
+
+- name: Setup container host
+  hosts: podman
+  become: false
+  tags:
+    - container_host
+  roles:
+    - role: container_host

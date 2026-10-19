@@ -1,0 +1,11 @@
+[Container]
+Image=ghcr.io/ahwxorg/binternet:latest
+ContainerName=binternet
+AutoUpdate=registry
+PublishPort=8082:8080
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

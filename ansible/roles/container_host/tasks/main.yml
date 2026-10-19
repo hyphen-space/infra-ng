@@ -1,0 +1,110 @@
+---
+- name: Install the latest packages
+  become: true
+  ansible.builtin.dnf:
+    name:
+      - podman
+      - firewalld
+      - python3-firewall
+    state: present
+    update_cache: true
+
+- name: Start firewalld service
+  become: true
+  ansible.builtin.systemd_service:
+    state: started
+    daemon_reload: true
+    name: firewalld
+
+- name: Ensures "~/.config/containers/systemd/" exists
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0700"
+
+- name: Copy quadlets
+  ansible.builtin.copy:
+    src: quadlets/
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/"
+    mode: "0755"
+
+- name: Template quadlets
+  ansible.builtin.template:
+    src: invidious-db.container.j2
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/invidious-db.container"
+    mode: "0755"
+
+- name: Enable linger for user
+  become: true
+  ansible.builtin.file:
+    path: "/var/lib/systemd/linger/{{ ansible_user }}"
+    state: touch
+    mode: u=rw,g=r,o=r
+    modification_time: preserve
+    access_time: preserve
+
+- name: Start systemd user manager service
+  ansible.builtin.systemd_service:
+    name: "user@{{ ansible_facts['user_uid'] }}.service"
+    state: started
+  become: true
+
+- name: Start containers
+  ansible.builtin.systemd_service:
+    scope: user
+    state: started
+    daemon_reload: true
+    name: "{{ item }}"
+  loop:
+    - registry
+    - push
+    - redlib
+    - binternet
+    - invidious
+
+- name: Allow all access to certain ports
+  become: true
+  ansible.posix.firewalld:
+    state: enabled
+    permanent: true
+    immediate: true
+    port: "{{ item }}"
+  loop:
+    - 3000/tcp # invidious
+    - 5000/tcp # registry
+    - 5001/tcp # push
+    - 8081/tcp # redlib
+    - 8082/tcp # binternet
+    - 9000/tcp # step-ca
+
+- name: Create a directory if it does not exist
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/.bin/"
+    state: directory
+    mode: "0755"
+
+- name: Copy file with owner and permissions
+  ansible.builtin.copy:
+    src: export_podman_vols.sh
+    dest: "/home/{{ ansible_user }}/.bin/export_podman_vols.sh"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0744"
+
+# - name: Copy podman backups to home dir
+#   ansible.builtin.copy:
+#     src: /mnt/misc/podman-vols
+#     dest: "/home/{{ ansible_user }}/"
+#     owner: "{{ ansible_user }}"
+#     group: "{{ ansible_user }}"
+#     mode: "0744"
+#     remote_src: true
+
+- name: Ensure a job that backs up podman volumes exists
+  ansible.builtin.cron:
+    name: "backup podman volumes"
+    minute: "0"
+    hour: "21"
+    job: "/home/{{ ansible_user }}/.bin/export_podman_vols.sh"
