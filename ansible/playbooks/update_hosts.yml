@@ -1,6 +1,6 @@
 ---
 - name: Update nodes
-  hosts: gcp:incus:tagged_with_ssh:!windows.hyphenspace.net
+  hosts: all
 
   tasks:
     - name: Update pacman hosts
