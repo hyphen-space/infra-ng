@@ -1,0 +1,28 @@
+# $HOME/.config/containers/systemd/invidious/invidious-companion
+[Unit]
+Description=Invidious companion
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
+
+[Container]
+Image=quay.io/invidious/invidious-companion:latest
+ContainerName=invidious-companion
+AutoUpdate=registry
+
+Network=invidious.network
+HostName=invidious-companion
+
+Volume=invidious-companion-cache:/var/tmp/youtubei.js:rw,Z
+
+# WARNING: The container will fail to start without this env var
+# NOTE: The podman secret is preferred, but you may set the env var directly like this
+Environment=SERVER_SECRET_KEY=edaTiem0seilui2L
+
+# If you set the env var above, comment this out
+# `pwgen 16 1 | podman secret create --replace invidious-db-pw -`
+#Secret=invidious-companion-secret-key,type=env,target=SERVER_SECRET_KEY

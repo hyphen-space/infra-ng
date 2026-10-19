@@ -1,0 +1,16 @@
+[Container]
+Image=docker.io/smallstep/step-ca
+ContainerName=step-ca
+AutoUpdate=registry
+PublishPort=9000:9000
+Volume=step-ca.volume:/home/step
+Environment=DOCKER_STEPCA_INIT_NAME=certhaus
+Environment=DOCKER_STEPCA_INIT_DNS_NAMES=localhost,ca.hyphenspace.net
+Environment=DOCKER_STEPCA_INIT_SSH=true
+#DNS=10.20.30.6
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

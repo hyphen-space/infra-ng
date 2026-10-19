@@ -1,0 +1,14 @@
+[Container]
+Image=docker.io/library/registry:3
+ContainerName=registry
+AutoUpdate=registry
+PublishPort=5000:5000
+Volume=./registry.config:/etc/distribution/config.yml:Z
+Volume=registry.volume:/var/lib/registry
+Environment=OTEL_TRACES_EXPORTER=none
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
