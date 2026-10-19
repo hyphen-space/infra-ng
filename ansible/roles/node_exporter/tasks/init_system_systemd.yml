@@ -9,7 +9,7 @@
     mode: "0644"
   notify:
     - Reload daemon
-    - Restart node_exporter
+    - Restart node_exporter service (systemd)
 
 - name: Enable and start node_exporter
   become: true
