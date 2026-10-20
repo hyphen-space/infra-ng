@@ -1,17 +1,17 @@
 [tools]
 aws-cli = { version = "latest", symlink_bins = "true" }
 betterleaks = "1.9.0"
-checkov = "latest"
+checkov = "prefix:3.3"
 gcloud = "latest"
 hk = { version = "2.6.0", workflow = "release.yml" }
 node = "24"
 oxfmt = "latest"
 terraform = "1.16"
 tflint = "0.64"
-uv = "latest"
+uv = "prefix:0.13"
 
 [hooks]
-postinstall = ["hk install --mise", { task = "setup" }]
+postinstall = "hk install --mise"
 
 [env]
 _.python.venv = ".venv"
@@ -20,19 +20,18 @@ ANSIBLE_CONFIG = "{{ config_root }}/ansible/ansible.cfg"
 IGNORED_DIRECTORIES = ".git, .venv, .ansible"
 
 [tasks.setup]
+description = "Initialize the development environment"
+run = ["uv sync --frozen", "uv run ansible-galaxy install -r ansible/requirements.yml"]
+
+[tasks."setup:git"]
+description = "Configure repository commit signing"
 run = [
-  "uv sync --frozen",
-  "uv run ansible-galaxy install -r ansible/requirements.yml",
-  "git config commit.gpgsign true",
-  "git config gpg.format ssh",
-  "git config user.signingkey ~/.ssh/id_ed25519.pub",
+  "git config --local commit.gpgsign true",
+  "git config --local gpg.format ssh",
+  "git config --local user.signingkey ~/.ssh/id_ed25519.pub",
 ]
 
 ## Terraform tasks
-[tasks."terraform:format"]
-description = "Check Terraform formatting"
-run = "terraform -chdir=terraform fmt -check -recursive"
-
 [tasks."terraform:validate"]
 description = "Validate all Terraform directories recursively"
 run = '''
@@ -46,28 +45,41 @@ done
 
 [tasks."terraform:lint"]
 description = "Lint Terraform code using tflint"
-run = ["tflint --chdir=terraform --init", "tflint --chdir=terraform --recursive"]
+run = ["tflint --chdir=terraform --recursive --init", "tflint --chdir=terraform --recursive"]
 
 [tasks."terraform:check"]
 description = "Validate the configuration"
-depends = ["terraform:format", "terraform:validate", "terraform:lint"]
+depends = ["terraform:validate", "terraform:lint"]
+
+[tasks."terraform:checkov"]
+description = "Scan terraform folder with checkov"
+run = "checkov --directory terraform --framework terraform --quiet"
 
 ## Ansible tasks
 [tasks."ansible:lint"]
 description = "Run ansible-lint on the playbooks"
-run = [
-  "ansible-lint --profile production --format pep8 ansible",
-  "oxfmt --no-error-on-unmatched-pattern",
-]
+run = ["ansible-lint --profile production --format pep8 ansible"]
 
+[tasks."ansible:checkov"]
+description = "Scan ansible folder with checkov"
+run = "checkov --directory ansible --framework ansible --quiet"
+
+[tasks.format]
+description = "Check formatting"
+run = [
+  "terraform -chdir=terraform fmt -check -recursive",
+  "oxfmt --check --no-error-on-unmatched-pattern",
+]
 [tasks.check]
-description = "Run all checks"
-depends = ["terraform:check", "ansible:lint"]
+description = "Run code quality checks"
+depends = ["format", "terraform:check", "ansible:lint"]
 
 ## Security tasks
 [tasks.scan]
-description = "Scan the repository for leaked secrets using Betterleaks"
-run = ["betterleaks git . --redact --verbose --no-banner", "checkov --directory . --quiet"]
+description = "Run security and secret scans"
+run = "betterleaks git . --redact --verbose --no-banner"
+depends = ["ansible:checkov", "terraform:checkov"]
+
 
 ## Automatically fix linting issues where possible
 [tasks.fix]
