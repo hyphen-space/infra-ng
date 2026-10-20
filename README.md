@@ -4,19 +4,14 @@
 
 ## Overview
 
-This repository is for managing my personal infrastructure.
+This is a repository for managing my personal infrastructure. It is tuned to my environment, but some effort has been made to keep it portable.
 
 ## Quickstart
 
-Install toolchain and set up the local environment:
+The project uses [Mise](https://github.com/jdx/mise) to manage the developer environment.
+
+Install the toolchain and set up the local environment
 
 ```bash
 mise install
 ```
-
-The post-install hook runs `mise run setup`, which:
-
-1. Syncs Python dependencies via `uv sync --frozen`
-2. Installs required Ansible collections via `ansible-galaxy`
-3. Installs Git pre-commit hooks via `hk`
-4. Configures Git SSH commit signing
