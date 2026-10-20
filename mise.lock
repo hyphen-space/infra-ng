@@ -238,7 +238,7 @@ url_api = "https://api.github.com/repos/opengrep/opengrep/releases/assets/643824
 
 [[tools.oxfmt]]
 version = "0.74.0"
-aube = { path = ".mise/locks/oxfmt/0.74.0", digest = "sha256:b7977a181c0e11736ab44f83b24a4b862754204c253477e29d1758b0f898aad7" }
+aube = { path = ".mise/locks/oxfmt/0.74.0", digest = "sha256:6d1fdcef8db2c42bf18de1ba625c672cdfcf858c3d9df10e87acd1d20ec9e7c4" }
 backend = "npm:oxfmt"
 specifiers = ["0.74.0"]
 
