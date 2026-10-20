@@ -12,3 +12,4 @@ dev = ["ansible>=14.5.0", "ansible-dev-tools>=26.10.0", "requests>=2.34.2"]
 
 [tool.uv]
 package = false
+exclude-newer = "7 days"
