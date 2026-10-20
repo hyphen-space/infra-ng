@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "hashicorp.hcl",
+    "tombi-toml.tombi",
+    "github.vscode-github-actions",
+    "oxc.oxc-vscode"
+  ]
+}
