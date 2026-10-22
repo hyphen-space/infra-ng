@@ -8,7 +8,7 @@ terraform {
   }
   backend "gcs" {
     bucket = "hyphenspace"
-    prefix = "incus/pods"
+    prefix = "incus/containerhost"
   }
 }
 
@@ -18,7 +18,7 @@ provider "incus" {
 
 locals {
   containers = {
-    "pods" = {
+    "containerhost" = {
       image                = "images:almalinux/10/cloud"
       ip                   = "10.20.30.8/24"
       group                = "wheel"
@@ -29,7 +29,7 @@ locals {
   }
 }
 
-resource "incus_instance" "pods" {
+resource "incus_instance" "containerhost" {
   for_each = local.containers
 
   name  = each.key
@@ -59,7 +59,7 @@ resource "incus_instance" "pods" {
     EOT
     "cloud-init.user-data"      = <<-EOT
     #cloud-config
-    hostname: pods
+    hostname: containerhost
     users:
     - name: nd
       groups:
