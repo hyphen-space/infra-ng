@@ -13,3 +13,13 @@
     group: "{{ ansible_facts['user_gid'] }}"
     mode: "0644"
   when: base_bashrc_file.stat.exists
+
+- name: Configure SSH SFTP subsystem
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^\s*Subsystem\s+sftp\s+'
+    line: "Subsystem sftp /usr/libexec/openssh/sftp-server"
+    validate: "sshd -t -f %s"
+    backup: true
+  notify: Restart ssh ({{ ansible_facts['service_mgr'] }})
