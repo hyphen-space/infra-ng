@@ -36,6 +36,18 @@
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/invidious-db.container"
     mode: "0755"
 
+- name: Configure user systemd environment over SSH
+  ansible.builtin.blockinfile:
+    path: ~/.bashrc
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - user systemd environment"
+    block: |
+      # Connect to the user systemd instance over SSH
+      if [ -z "$XDG_RUNTIME_DIR" ] && [ -S "/run/user/$(id -u)/bus" ]; then
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+      fi
+    create: true
+
 - name: Enable linger for user
   become: true
   ansible.builtin.file:
