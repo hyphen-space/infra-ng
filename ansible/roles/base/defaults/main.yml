@@ -5,7 +5,7 @@ base_firewall_ssh_source_cidrs:
   - 10.11.12.0/28
   - 2001:569:7d6e:6700::/64
   - fdd2:11a4:113:c55::/64
-base_firewall_node_exporter_source_address: 10.11.12.4
+base_firewall_node_exporter_source_address: 10.20.30.19
 base_firewall_node_exporter_port: 9100
 base_step_ca_url: https://ca.hyphenspace.net:9000
 base_step_ca_fingerprint: 53ba3b35889321f76373af6703f06cc13ad5ebb34c7275a4818ce3a0510af271
