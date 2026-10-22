@@ -18,7 +18,7 @@
   become: true
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config
-    regexp: '^\s*Subsystem\s+sftp\s+'
+    regexp: "^\\s*Subsystem\\s+sftp\\s+"
     line: "Subsystem sftp /usr/libexec/openssh/sftp-server"
     validate: "sshd -t -f %s"
     backup: true

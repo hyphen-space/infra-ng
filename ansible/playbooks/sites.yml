@@ -35,3 +35,11 @@
     - container_host
   roles:
     - role: container_host
+
+- name: Setup monitoring host
+  hosts: monitoring
+  become: false
+  tags:
+    - monitoring
+  roles:
+    - role: monitoring_server

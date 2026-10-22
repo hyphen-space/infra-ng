@@ -1,0 +1,6 @@
+---
+monitoring_server_alertmanager_image_url: "registry.hyphenspace.net/prom/alertmanager"
+monitoring_server_blackbox_exporter_image_url: "registry.hyphenspace.net/prom/blackbox-exporter"
+monitoring_server_grafana_image_url: "registry.hyphenspace.net/grafana/grafana"
+monitoring_server_prometheus_image_url: "registry.hyphenspace.net/prom/prometheus"
+monitoring_server_prometheus_web_url: "https://prometheus.hyphenspace.net"
