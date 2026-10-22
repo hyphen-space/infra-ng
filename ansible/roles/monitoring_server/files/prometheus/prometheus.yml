@@ -1,0 +1,84 @@
+---
+# my global config
+global:
+  scrape_interval: 5m # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+  evaluation_interval: 1m # Evaluate rules every 15 seconds. The default is every 1 minute.
+  # scrape_timeout is set to the global default (10s).
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - localhost:9093
+
+# Load rules once and periodically evaluate them according to the global 'evaluation_interval'.
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+  - rules.yml
+
+# A scrape configuration containing exactly one endpoint to scrape:
+# Here it's Prometheus itself.
+scrape_configs:
+  # The job name is added as a label `job=<job_name>` to any timeseries scraped from this config.
+  - job_name: "prometheus"
+
+    # metrics_path defaults to '/metrics'
+    # scheme defaults to 'http'.
+
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: blackbox # To get metrics about the exporter itself
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - localhost:9115
+
+  - job_name: blackbox-http # To get metrics about the exporter’s targets
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - actual.hyphenspace.net
+          - alertmanager.hyphenspace.net
+          # - argocd.hyphenspace.net
+          - bitwarden.hyphenspace.net
+          - code.hyphenspace.net
+          - edgerouter.hyphenspace.net
+          - https://freshrss.hyphenspace.net/api/
+          - gitea.hyphenspace.net
+          - grafana.hyphenspace.net
+          - pve1.hyphenspace.net
+          - linkding.hyphenspace.net
+          - https://registry.hyphenspace.net/v2/
+          - prometheus.hyphenspace.net
+          - https://push.hyphenspace.net/v2/
+          - www.hyphenspace.net
+          - unifi.hyphenspace.net
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: localhost:9115 # The blackbox exporter’s real hostname:port. For Windows and macOS replace with - host.docker.internal:9115
+
+  - job_name: nodes
+    static_configs:
+      - targets:
+          - "pi3.hyphenspace.net:9100"
+          - "pi4.hyphenspace.net:9100"
+          - "k8s-prod-01.hyphenspace.net:9100"
+          - "containerhost.hyphenspace.net:9100"
+          # - "ubuntu.hyphenspace.net:9100"
+          # - "almalinux.hyphenspace.net:9100"
+          # - "archlinux.hyphenspace.net:9100"
+          - "target.hyphenspace.net:9100"
+
+  - job_name: ssh_certs
+    static_configs:
+      - targets:
+          - "ubuntu.hyphenspace.net:8000"

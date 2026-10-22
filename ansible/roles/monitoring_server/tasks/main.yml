@@ -1,0 +1,155 @@
+---
+- name: Install podman
+  become: true
+  ansible.builtin.package:
+    name:
+      - podman
+      - catatonit
+      - passt
+    state: present
+
+- name: Copy content of directory 'files'
+  become: true
+  ansible.builtin.copy:
+    src: .
+    dest: "/opt/podman"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0644"
+  notify:
+    - Restart prometheus
+    - Restart grafana
+    - Restart blackbox-exporter
+
+- name: Ensure destination directory exists
+  become: true
+  ansible.builtin.file:
+    path: "/opt/podman/alertmanager"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: Copy content of directory 'templates'
+  become: true
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "/opt/podman/alertmanager/alertmanager.yml"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0644"
+  notify: Restart alertmanager
+
+- name: Create monitoring pod
+  containers.podman.podman_pod:
+    name: monitoring
+    state: quadlet
+    ports:
+      - "9090:9090"
+      - "9093:9093"
+      - "9115:9115"
+      - "3000:3000"
+
+- name: Create a blackbox-exporter quadlet file
+  containers.podman.podman_container:
+    name: blackbox-exporter
+    image: "{{ monitoring_server_blackbox_exporter_image_url }}"
+    state: quadlet
+    quadlet_filename: blackbox-exporter
+    quadlet_dir: ~/.config/containers/systemd/
+    volumes:
+      - "/opt/podman/blackbox-exporter/blackbox.yml:/etc/blackbox_exporter/config.yml:Z"
+      - "/etc/ssl/certs:/etc/ssl/certs:Z"
+    # ports:
+    #   - "9115:9115"
+    quadlet_options:
+      - "AutoUpdate=registry"
+      - "Pod=monitoring.pod"
+      - |
+        [Service]
+        Restart=always
+      - |
+        [Install]
+        WantedBy=default.target
+  notify: Restart blackbox-exporter
+
+- name: Create a alertmanager quadlet file
+  containers.podman.podman_container:
+    name: alertmanager
+    image: "{{ monitoring_server_alertmanager_image_url }}"
+    state: quadlet
+    quadlet_filename: alertmanager
+    quadlet_dir: ~/.config/containers/systemd/
+    volumes:
+      - "/opt/podman/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:Z"
+    # ports:
+    #   - "9093:9093"
+    quadlet_options:
+      - "AutoUpdate=registry"
+      - "Pod=monitoring.pod"
+      - |
+        [Service]
+        Restart=always
+      - |
+        [Install]
+        WantedBy=default.target
+  notify: Restart alertmanager
+
+- name: Create a Prometheus quadlet file
+  containers.podman.podman_container:
+    name: prometheus
+    image: "{{ monitoring_server_prometheus_image_url }}"
+    state: quadlet
+    quadlet_filename: prometheus
+    quadlet_dir: ~/.config/containers/systemd/
+    volumes:
+      - "/opt/podman/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:Z"
+      - "/opt/podman/prometheus/rules.yml:/etc/prometheus/rules.yml:Z"
+    # ports:
+    #   - "9090:9090"
+    quadlet_options:
+      - "AutoUpdate=registry"
+      - "Exec=--config.file=/etc/prometheus/prometheus.yml
+        --storage.tsdb.path=/prometheus
+        --web.console.libraries=/usr/share/prometheus/console_libraries
+        --web.console.templates=/usr/share/prometheus/consoles
+        --web.external-url={{ monitoring_server_prometheus_web_url }}"
+      - "Pod=monitoring.pod"
+      - |
+        [Service]
+        Restart=always
+      - |
+        [Install]
+        WantedBy=default.target
+  notify: Restart prometheus
+
+- name: Create a Grafana quadlet file
+  containers.podman.podman_container:
+    name: grafana
+    image: "{{ monitoring_server_grafana_image_url }}"
+    state: quadlet
+    quadlet_filename: grafana
+    quadlet_dir: ~/.config/containers/systemd/
+    volumes:
+      - "grafana-storage:/var/lib/grafana:Z"
+    # ports:
+    #   - "3000:3000"
+    quadlet_options:
+      - "AutoUpdate=registry"
+      - "Pod=monitoring.pod"
+      - |
+        [Service]
+        Restart=always
+      - |
+        [Install]
+        WantedBy=default.target
+  notify: Restart grafana
+
+- name: Enable linger for user
+  become: true
+  ansible.builtin.file:
+    path: "/var/lib/systemd/linger/{{ ansible_user }}"
+    state: touch
+    mode: u=rw,g=r,o=r
+    modification_time: preserve
+    access_time: preserve
