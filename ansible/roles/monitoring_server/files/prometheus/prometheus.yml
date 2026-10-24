@@ -47,7 +47,6 @@ scrape_configs:
           # - argocd.hyphenspace.net
           - bitwarden.hyphenspace.net
           - code.hyphenspace.net
-          - edgerouter.hyphenspace.net
           - https://freshrss.hyphenspace.net/api/
           - gitea.hyphenspace.net
           - grafana.hyphenspace.net
