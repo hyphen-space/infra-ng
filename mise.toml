@@ -81,7 +81,7 @@ depends = ["format", "terraform:check", "ansible:lint"]
 description = "Run security and secret scans"
 run = [
   "betterleaks git . --redact --verbose --no-banner",
-  "opengrep scan --config auto --error --exclude .venv",
+  "opengrep ci  --exclude .venv",
   "trivy fs . --skip-dirs .venv",
 ]
 depends = ["ansible:checkov", "terraform:checkov"]
