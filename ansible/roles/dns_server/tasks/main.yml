@@ -9,17 +9,15 @@
   changed_when: false
   failed_when: false
 
-- name: Specific bootstrap block
+- name: Force upstream DNS (Bootstrap mode)
+  become: true
+  ansible.builtin.copy:
+    dest: "{{ dns_server_resolv_conf_path }}"
+    mode: "0644"
+    content: |
+      nameserver 8.8.8.8
+      nameserver 1.1.1.1
   when: dns_server_local_dns_check.rc != 0
-  block:
-    - name: Force upstream DNS (Bootstrap mode)
-      become: true
-      ansible.builtin.copy:
-        dest: "{{ dns_server_resolv_conf_path }}"
-        mode: "0644"
-        content: |
-          nameserver 8.8.8.8
-          nameserver 1.1.1.1
 
 - name: Install Unbound, NSD, and UFW via apk
   become: true

@@ -14,12 +14,12 @@
     mode: "0644"
   when: base_bashrc_file.stat.exists
 
-- name: Configure SSH SFTP subsystem
+- name: Configure SSH SFTP subsystem using internal-sftp
   become: true
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config
-    regexp: "^\\s*Subsystem\\s+sftp\\s+"
-    line: "Subsystem sftp /usr/libexec/openssh/sftp-server"
+    regexp: '^\s*Subsystem\s+sftp\s+'
+    line: "Subsystem sftp internal-sftp"
     validate: "sshd -t -f %s"
     backup: true
   notify: Restart ssh ({{ ansible_facts['service_mgr'] }})
