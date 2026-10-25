@@ -50,7 +50,7 @@ scrape_configs:
           - https://freshrss.hyphenspace.net/api/
           - gitea.hyphenspace.net
           - grafana.hyphenspace.net
-          - pve1.hyphenspace.net
+          - sylve.hyphenspace.net
           - linkding.hyphenspace.net
           - https://registry.hyphenspace.net/v2/
           - prometheus.hyphenspace.net
@@ -70,14 +70,19 @@ scrape_configs:
       - targets:
           - "pi3.hyphenspace.net:9100"
           - "pi4.hyphenspace.net:9100"
-          - "k8s-prod-01.hyphenspace.net:9100"
+          - "k8s-prod-02.hyphenspace.net:9100"
           - "containerhost.hyphenspace.net:9100"
           # - "ubuntu.hyphenspace.net:9100"
           # - "almalinux.hyphenspace.net:9100"
           # - "archlinux.hyphenspace.net:9100"
-          - "target.hyphenspace.net:9100"
+          # - "target.hyphenspace.net:9100"
 
   - job_name: ssh_certs
     static_configs:
       - targets:
           - "ubuntu.hyphenspace.net:8000"
+
+  - job_name: zfs
+    static_configs:
+      - targets:
+          - "incus.hyphenspace.net:9134"
