@@ -1,0 +1,3 @@
+---
+dns_server_port: 53
+dns_server_nsd_port: 5353
