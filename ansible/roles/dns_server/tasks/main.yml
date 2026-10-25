@@ -1,7 +1,7 @@
 ---
 - name: Set serial number
   ansible.builtin.set_fact:
-    dns_server_zone_serial: "{{ ansible_facts['date_time']['epoch'] }}"
+    dns_server_zone_serial: "{{ ansible_facts['date_time']['year'] ~ ansible_facts['date_time']['month'] ~ ansible_facts['date_time']['day'] ~ '01' }}"
 
 - name: Check if local DNS is already working
   ansible.builtin.command: getent hosts google.com
@@ -9,14 +9,17 @@
   changed_when: false
   failed_when: false
 
-- name: Force upstream DNS (Bootstrap mode)
-  ansible.builtin.copy:
-    dest: "{{ dns_server_resolv_conf_path }}"
-    mode: "0644"
-    content: |
-      nameserver 8.8.8.8
-      nameserver 1.1.1.1
+- name: Specific bootstrap block
   when: dns_server_local_dns_check.rc != 0
+  block:
+    - name: Force upstream DNS (Bootstrap mode)
+      become: true
+      ansible.builtin.copy:
+        dest: "{{ dns_server_resolv_conf_path }}"
+        mode: "0644"
+        content: |
+          nameserver 8.8.8.8
+          nameserver 1.1.1.1
 
 - name: Install Unbound, NSD, and UFW via apk
   become: true
@@ -39,15 +42,23 @@
   become: true
   community.general.ufw:
     rule: allow
-    port: "53"
+    port: "{{ dns_server_port | default(53) | string }}"
     proto: tcp
 
 - name: Allow DNS (Port 53 UDP)
   become: true
   community.general.ufw:
     rule: allow
-    port: "53"
+    port: "{{ dns_server_port | default(53) | string }}"
     proto: udp
+
+- name: Allow NSD peer communication (Port 5353 TCP/UDP)
+  become: true
+  community.general.ufw:
+    rule: allow
+    port: "{{ dns_server_nsd_port | default(5353) | string }}"
+    src: "{{ hostvars[item]['ansible_facts']['default_ipv4']['address'] | default(hostvars[item]['ansible_host']) }}"
+  loop: "{{ groups['dns'] | difference([inventory_hostname]) }}"
 
 - name: Enable UFW firewall
   become: true
@@ -89,7 +100,7 @@
 
 - name: Get stats of the blocklist file
   ansible.builtin.stat:
-    path: /etc/blocklist.txt
+    path: "{{ dns_server_blocklist_path }}"
   register: dns_server_blocklist_file
 
 - name: Download the unbound blocklist
@@ -100,12 +111,13 @@
     mode: "0644"
     owner: "_unbound"
     group: "_unbound"
-  when: (ansible_facts['date_time']['epoch'] | int) - (dns_server_blocklist_file.stat.mtime | int) > 1209600
+  when: not dns_server_blocklist_file.stat.exists or ((ansible_facts['date_time']['epoch'] | int) - (dns_server_blocklist_file.stat.mtime | int) > 1209600)
+  notify: Restart unbound
 
-- name: Copy NSD configuration
+- name: Configure NSD
   become: true
-  ansible.builtin.copy:
-    src: nsd.conf
+  ansible.builtin.template:
+    src: nsd.conf.j2
     dest: "{{ dns_server_nsd_conf_path }}"
     mode: "0644"
     owner: "_nsd"
@@ -133,6 +145,13 @@
   changed_when: "'enabled' in dns_server_enable_unbound.stdout"
   failed_when: false
 
+- name: Start Unbound service (dinit)
+  become: true
+  ansible.builtin.command: dinitctl start unbound
+  register: dns_server_start_unbound
+  changed_when: "'started' in dns_server_start_unbound.stdout"
+  failed_when: false
+
 - name: Enable NSD service (dinit)
   become: true
   ansible.builtin.command: dinitctl enable nsd
@@ -140,11 +159,16 @@
   changed_when: "'enabled' in dns_server_enable_nsd.stdout"
   failed_when: false
 
-- name: Enforce localhost in resolv.conf
+- name: Start NSD service (dinit)
   become: true
-  ansible.builtin.copy:
+  ansible.builtin.command: dinitctl start nsd
+  register: dns_server_start_nsd
+  changed_when: "'started' in dns_server_start_nsd.stdout"
+  failed_when: false
+
+- name: Enforce localhost and peer DNS in resolv.conf
+  become: true
+  ansible.builtin.template:
+    src: resolv.conf.j2
     dest: "{{ dns_server_resolv_conf_path }}"
     mode: "0644"
-    content: |
-      search hyphenspace.net
-      nameserver 127.0.0.1
