@@ -21,7 +21,6 @@ server:
   access-control: 10.10.100.1/32 allow  
   access-control: 192.168.2.0/24 allow  
   access-control: 192.168.3.0/24 allow  
-  access-control: 192.168.3.0/24 allow  
 
   access-control: 2001:569:7d6e:6700::/64 allow
   access-control: fdd2:11a4:113:c55::1/64 allow
@@ -37,8 +36,14 @@ forward-zone:
     
 stub-zone:
     name: "hyphenspace.net."
-    stub-addr: 127.0.0.1@5353
+    stub-addr: 127.0.0.1@{{ dns_server_nsd_port | default(5353) }}
+{% for peer in groups['dns'] if peer != inventory_hostname %}
+    stub-addr: {{ hostvars[peer]['ansible_facts']['default_ipv4']['address'] | default(hostvars[peer]['ansible_host']) }}@{{ dns_server_nsd_port | default(5353) }}
+{% endfor %}
 
 stub-zone:
     name: "reddit.com."
-    stub-addr: 127.0.0.1@5353
+    stub-addr: 127.0.0.1@{{ dns_server_nsd_port | default(5353) }}
+{% for peer in groups['dns'] if peer != inventory_hostname %}
+    stub-addr: {{ hostvars[peer]['ansible_facts']['default_ipv4']['address'] | default(hostvars[peer]['ansible_host']) }}@{{ dns_server_nsd_port | default(5353) }}
+{% endfor %}

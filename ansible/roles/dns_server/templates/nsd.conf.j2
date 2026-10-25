@@ -1,7 +1,9 @@
 server:
     hide-version: yes
     ip-address: 127.0.0.1
-    port: 5353
+    ip-address: ::1
+    ip-address: {{ ansible_facts['default_ipv4']['address'] | default(ansible_host) }}
+    port: {{ dns_server_nsd_port | default(5353) }}
     zonesdir: "/etc/nsd/zones"
 
 zone:

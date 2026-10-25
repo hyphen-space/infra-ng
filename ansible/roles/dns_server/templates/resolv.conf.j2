@@ -1,0 +1,5 @@
+search hyphenspace.net
+nameserver 127.0.0.1
+{% for peer in groups['dns'] if peer != inventory_hostname %}
+nameserver {{ hostvars[peer]['ansible_facts']['default_ipv4']['address'] | default(hostvars[peer]['ansible_host']) }}
+{% endfor %}
