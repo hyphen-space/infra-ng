@@ -1,0 +1,21 @@
+#cloud-config
+users:
+  - name: nd
+    groups:
+      - sudo
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBBfp2vsa7syXoXpR9enPcr3v7euTQZFOfncmJDN7x6YAczWFvU2umWpHmtTz4oANO6nsxE5Eyp3jQ+K8BdGvfi8= nd@x1c9
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP6lNLvCJJj+uN9YwQr0A0SMjoUQ/R6Wqf1CiK57Riap
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHY0pBT4TiE3LuUfNkgIspDXuijAFN1qlEDhL0D8fkRB nd@desktop
+    sudo: ALL=(ALL) NOPASSWD:ALL
+runcmd:
+  - |
+    for i in $(seq 1 30); do
+      if getent hosts example.com >/dev/null 2>&1; then
+        echo "DNS is ready."
+        break
+      fi
+      echo "Waiting for DNS resolution... ($i/30)"
+      sleep 1
+    done
