@@ -15,14 +15,34 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Only install the tools selected by each job's mise-action.
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.cache/terraform
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
-      - run: mise run setup
+        with:
+          install_args: node oxfmt terraform tflint uv
+      - name: Cache check dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.local/share/uv/python
+            ~/.ansible/collections
+            .cache/terraform
+            ~/.tflint.d/plugins
+          key: ${{ runner.os }}-${{ runner.arch }}-check-v1-${{ hashFiles('mise.lock', 'uv.lock', '.python-version', 'ansible/requirements.yml', 'terraform/**/.terraform.lock.hcl', '**/.tflint.hcl') }}
+      - run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          mise run setup
       - run: |
           mkdir -p $HOME/.ansible
           echo "dummy_password" > $HOME/.ansible/.vault_pass.txt
@@ -36,4 +56,6 @@ jobs:
         with:
           fetch-depth: 0
       - uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
+        with:
+          install_args: betterleaks checkov opengrep trivy
       - run: mise run scan
