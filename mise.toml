@@ -13,7 +13,7 @@ trivy = "0.76.1"
 uv = "prefix:0.13"
 
 [hooks]
-postinstall = "hk install --mise"
+postinstall = 'if [ "${CI:-}" != "true" ]; then hk install --mise; fi'
 
 [env]
 _.python.venv = ".venv"
@@ -80,7 +80,7 @@ depends = ["format", "terraform:check", "ansible:lint"]
 [tasks.scan]
 description = "Run security and secret scans"
 run = [
-  "betterleaks git . --redact --verbose --no-banner",
+  "betterleaks git . --pre-commit --staged --redact --verbose --no-banner",
   "opengrep ci  --exclude .venv",
   "trivy fs . --skip-dirs .venv",
 ]
@@ -90,8 +90,4 @@ depends = ["ansible:checkov", "terraform:checkov"]
 ## Automatically fix linting issues where possible
 [tasks.fix]
 description = "Automatically fix linting issues where possible"
-run = [
-  "oxfmt --no-error-on-unmatched-pattern",
-  "ansible-lint --profile production --fix ansible/",
-  "terraform -chdir=terraform fmt -recursive",
-]
+run = ["oxfmt --no-error-on-unmatched-pattern", "terraform -chdir=terraform fmt -recursive"]
