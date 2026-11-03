@@ -3,33 +3,33 @@
 lockfile_version = 3
 
 [[tools.aws-cli]]
-version = "2.39.0"
+version = "2.39.3"
 backend = "aqua:aws/aws-cli"
 specifiers = ["latest"]
 
 [tools.aws-cli."platforms.linux-arm64"]
-checksum = "sha256:05da9395b4d148c42e959192650bf4a7cbb59ea275fa334d0936c593c27b946f"
-url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.39.0.zip"
+checksum = "sha256:f6eb845fbacb11bee87de3f5fbe8043773cbe89d0414607b44b71e216eb9226b"
+url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.39.3.zip"
 
 [tools.aws-cli."platforms.linux-arm64-musl"]
-checksum = "sha256:05da9395b4d148c42e959192650bf4a7cbb59ea275fa334d0936c593c27b946f"
-url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.39.0.zip"
+checksum = "sha256:f6eb845fbacb11bee87de3f5fbe8043773cbe89d0414607b44b71e216eb9226b"
+url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.39.3.zip"
 
 [tools.aws-cli."platforms.linux-x64"]
-checksum = "blake3:83cf64521403a6645a05fe32fdb8417ed0a633ad113fe76fccd1b21e39ee1433"
-url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.39.0.zip"
+checksum = "blake3:2716d76763d7e26ac6d4dccf8dc24720ea46b89cf28ffea273f9e989359f7e95"
+url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.39.3.zip"
 
 [tools.aws-cli."platforms.linux-x64-musl"]
-checksum = "sha256:6c89ce7ed7bc0a2520e2bc3eeedfea4e2eb2e7da2836860c9471871408404036"
-url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.39.0.zip"
+checksum = "sha256:14cb35809ad7547dd3c69fa9899a3975fbd850b6a6791f3fe264856490cd9a63"
+url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.39.3.zip"
 
 [tools.aws-cli."platforms.macos-arm64"]
-checksum = "sha256:79808bae5c61422adc1fbd14182abacca4e6df11263753033fa69441d0745073"
-url = "https://awscli.amazonaws.com/AWSCLIV2-2.39.0.pkg"
+checksum = "sha256:f9014f2edc9d4f40cb1f6662f1ec6d0f2d89d60d9d452f830008d9d92ca49f22"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.39.3.pkg"
 
 [tools.aws-cli."platforms.macos-x64"]
-checksum = "sha256:79808bae5c61422adc1fbd14182abacca4e6df11263753033fa69441d0745073"
-url = "https://awscli.amazonaws.com/AWSCLIV2-2.39.0.pkg"
+checksum = "sha256:f9014f2edc9d4f40cb1f6662f1ec6d0f2d89d60d9d452f830008d9d92ca49f22"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.39.3.pkg"
 
 [[tools.betterleaks]]
 version = "1.9.0"
