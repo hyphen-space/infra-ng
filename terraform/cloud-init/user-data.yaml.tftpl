@@ -1,0 +1,27 @@
+#cloud-config
+hostname: ${hostname}
+
+users:
+  - name: nd
+    groups:
+      - wheel
+    shell: /bin/bash
+    ssh_authorized_keys:
+%{ for key in ssh_public_keys ~}
+      - ${key}
+%{ endfor ~}
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: true
+
+runcmd:
+  - |
+      for i in $(seq 1 30); do
+        if getent hosts example.com >/dev/null 2>&1; then
+          echo "DNS is ready."
+          break
+        fi
+        echo "Waiting for DNS resolution... ($i/30)"
+        sleep 1
+      done
+  - ${install_packages_cmd}
+  - systemctl enable ${sshd} --now

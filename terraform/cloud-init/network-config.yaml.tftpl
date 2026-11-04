@@ -1,0 +1,16 @@
+version: 2
+ethernets:
+  ${interface}:
+    dhcp4: false
+    dhcp6: false
+    addresses:
+      - ${ip}
+    routes:
+      - to: 0.0.0.0/0
+        via: ${gateway}
+    nameservers:
+      search:
+        - hyphenspace.net
+      addresses:
+        - 10.20.30.6
+        - 10.20.30.10
