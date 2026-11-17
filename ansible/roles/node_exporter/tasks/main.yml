@@ -4,6 +4,28 @@
     msg: "Unsupported architecture: {{ ansible_facts['architecture'] }}"
   when: ansible_facts['architecture'] not in node_exporter_arch_map
 
+- name: Check kernel pressure interfaces
+  ansible.builtin.stat:
+    path: "/proc/pressure/{{ item }}"
+    get_checksum: false
+    get_mime: false
+  loop:
+    - cpu
+    - io
+    - memory
+  register: node_exporter_pressure_interfaces
+
+- name: Report unavailable pressure metrics
+  ansible.builtin.debug:
+    msg: >-
+      WARNING: /proc/pressure/{{ item.item }} is missing. The {{ item.item }}
+      pressure alert cannot evaluate on this host. Enable kernel PSI support
+      to collect this metric; missing pressure metrics do not mean zero pressure.
+  loop: "{{ node_exporter_pressure_interfaces.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not item.stat.exists
+
 - name: Install node_exporter binary
   ansible.builtin.import_tasks: install.yml
 
