@@ -4,16 +4,16 @@ kubernetes_containerd_link: "https://github.com/containerd/containerd/releases/d
 kubernetes_containerd_checksum: "d65eda6a188aac1006848d8060099be88ba9c4bcddbfd9a23a961194710d0dd4"
 kubernetes_containerd_service: "https://raw.githubusercontent.com/containerd/containerd/main/containerd.service"
 
-kubernetes_runc_link: "https://github.com/opencontainers/runc/releases/download/v1.5.2/runc.amd64"
+kubernetes_runc_link: "https://github.com/opencontainers/runc/releases/download/v1.5.3/runc.amd64"
 
-kubernetes_cni_plugins_link: "https://github.com/containernetworking/plugins/releases/download/v1.9.1/cni-plugins-linux-amd64-v1.9.1.tgz"
-kubernetes_cni_plugins_checksum: "b98f74a0f8522f0a83867178729c1aa70f2158f90c45a2ca8fa791db1c76b303"
+kubernetes_cni_plugins_link: "https://github.com/containernetworking/plugins/releases/download/v1.10.0/cni-plugins-linux-amd64-v1.10.0.tgz"
+kubernetes_cni_plugins_checksum: "ce8603d6a1bd448efba5bd6dc44f38dce349f821aa57e1bb354b52628ebf1853"
 
 kubernetes_cilium_cli_link: "https://github.com/cilium/cilium-cli/releases/download/v0.20.1/cilium-linux-amd64.tar.gz"
 kubernetes_cilium_cli_checksum: "24e817dcfcc8a12e325ce7547617bcbcf171c5b0b335bb24d2bb1207ba047f61"
 
 # Manifest URLs
-kubernetes_metallb_link: "https://raw.githubusercontent.com/metallb/metallb/v0.15.3/config/manifests/metallb-native.yaml"
+kubernetes_metallb_link: "kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.16.2/config/manifests/metallb-native.yaml"
 kubernetes_haproxy_ingress_link: >-
   https://raw.githubusercontent.com/haproxytech/kubernetes-ingress/06fc1b4667a3372197597766a8f9ab7e7125d690/deploy/haproxy-ingress.yaml
 kubernetes_certmanager_link: "https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.crds.yaml"
