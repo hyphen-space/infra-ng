@@ -35,17 +35,22 @@ scrape_configs:
       - targets:
           - actual.hyphenspace.net
           - alertmanager.hyphenspace.net
-          # - argocd.hyphenspace.net
+          - argocd.hyphenspace.net
+          - binternet.hyphenspace.net
           - bitwarden.hyphenspace.net
           - code.hyphenspace.net
           - https://freshrss.hyphenspace.net/api/
           - gitea.hyphenspace.net
           - grafana.hyphenspace.net
+          - invidious.hyphenspace.net
           - sylve.hyphenspace.net
           - linkding.hyphenspace.net
+          - papra.hyphenspace.net
           - https://registry.hyphenspace.net/v2/
           - prometheus.hyphenspace.net
           - https://push.hyphenspace.net/v2/
+          - redlib.hyphenspace.net
+          - tools.hyphenspace.net
           - www.hyphenspace.net
           - unifi.hyphenspace.net
     relabel_configs:
