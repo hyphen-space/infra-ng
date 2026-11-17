@@ -27,10 +27,11 @@
     mode: "0644"
     force: true
 
-- name: Install the package foo
+- name: Install GNU tar on APK hosts
+  become: true
   community.general.apk:
     name: gtar
-    state: latest
+    state: present
   when: ansible_facts['pkg_mgr'] == "apk"
 
 # - name: Install unzip
