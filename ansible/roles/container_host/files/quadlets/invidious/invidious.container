@@ -11,7 +11,7 @@ Restart=on-failure
 TimeoutStartSec=900
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target
 
 [Container]
 Image=quay.io/invidious/invidious:latest
