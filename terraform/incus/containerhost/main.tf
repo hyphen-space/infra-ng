@@ -59,6 +59,7 @@ resource "incus_instance" "containerhost" {
     "cloud-init.user-data"      = <<-EOT
     #cloud-config
     hostname: containerhost
+    ssh_pwauth: false
     users:
     - name: nd
       groups:
@@ -68,8 +69,7 @@ resource "incus_instance" "containerhost" {
       - ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBBfp2vsa7syXoXpR9enPcr3v7euTQZFOfncmJDN7x6YAczWFvU2umWpHmtTz4oANO6nsxE5Eyp3jQ+K8BdGvfi8= nd@x1c9
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP6lNLvCJJj+uN9YwQr0A0SMjoUQ/R6Wqf1CiK57Riap
       sudo: ALL=(ALL) NOPASSWD:ALL
-      passwd: "$6$M/U.ndGkt4AZsQfd$ErJ/SKndLLCP8ZuJhny8i5WdesF3ad/JMkp1C4NAWIx1OMPSRufAU3C6omt60JmKrJNGwEiuIOioa2qmli6A80"
-      lock_passwd: false
+      lock_passwd: true
     runcmd:
       - |
           for i in $(seq 1 30); do

@@ -77,14 +77,26 @@ description = "Run code quality checks"
 depends = ["format", "terraform:check", "ansible:lint"]
 
 ## Security tasks
-[tasks.scan]
-description = "Run security and secret scans"
-run = [
-  "betterleaks git . --pre-commit --staged --redact --verbose --no-banner",
-  "opengrep ci  --exclude .venv",
-  "trivy fs . --skip-dirs .venv",
-]
+[tasks."scan:secrets"]
+description = "Scan staged changes for secrets"
+run = "betterleaks git . --pre-commit --staged --redact --verbose --no-banner"
+
+[tasks."scan:secrets:ci"]
+description = "Scan fetched branch and tag history for secrets"
+run = 'betterleaks git . --log-opts="--branches --remotes --tags HEAD" --redact --verbose --no-banner'
+
+[tasks."scan:security"]
+description = "Run infrastructure and dependency security scans"
+run = ["opengrep ci  --exclude .venv", "trivy fs . --skip-dirs .venv"]
 depends = ["ansible:checkov", "terraform:checkov"]
+
+[tasks.scan]
+description = "Run security scans and scan staged changes for secrets"
+depends = ["scan:secrets", "scan:security"]
+
+[tasks."scan:ci"]
+description = "Run security scans and scan fetched Git history for secrets"
+depends = ["scan:secrets:ci", "scan:security"]
 
 
 ## Automatically fix linting issues where possible

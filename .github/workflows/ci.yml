@@ -58,4 +58,4 @@ jobs:
       - uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
         with:
           install_args: betterleaks checkov opengrep trivy
-      - run: mise run scan
+      - run: mise run scan:ci

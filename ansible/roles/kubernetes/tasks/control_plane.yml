@@ -16,11 +16,14 @@
   when: kubernetes_kubelet_service.status.ActiveState != "active"
   changed_when: true
 
-- name: Create .kube directory if it does not exist
+- name: Ensure private kubeconfig directory
+  become: true
   ansible.builtin.file:
     path: "{{ kubernetes_kubeconfig_dir }}"
     state: directory
-    mode: "0755"
+    owner: "{{ kubernetes_user }}"
+    group: "{{ kubernetes_group }}"
+    mode: "0700"
 
 - name: Copy admin.conf to user kubeconfig
   become: true
@@ -30,8 +33,7 @@
     remote_src: true
     owner: "{{ kubernetes_user }}"
     group: "{{ kubernetes_group }}"
-    mode: u=rw,g=r,o=r
-  when: kubernetes_kubelet_service.status.ActiveState != "active"
+    mode: "0600"
 
 - name: Register kubeadm join command
   ansible.builtin.shell:
