@@ -36,7 +36,7 @@ locals {
       ip                   = "10.20.30.22/24"
       group                = "wheel"
       sshd                 = "sshd"
-      install_packages_cmd = "pacman -Sy --noconfirm openssh cronie"
+      install_packages_cmd = "pacman -Syu --needed --noconfirm openssh cronie"
     }
   }
 }
