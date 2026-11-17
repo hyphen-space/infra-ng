@@ -4,3 +4,6 @@ monitoring_server_blackbox_exporter_image_url: "registry.hyphenspace.net/prom/bl
 monitoring_server_grafana_image_url: "registry.hyphenspace.net/grafana/grafana"
 monitoring_server_prometheus_image_url: "registry.hyphenspace.net/prom/prometheus"
 monitoring_server_prometheus_web_url: "https://prometheus.hyphenspace.net"
+
+monitoring_server_prometheus_data_volume: prometheus-data
+monitoring_server_alertmanager_data_volume: alertmanager-data

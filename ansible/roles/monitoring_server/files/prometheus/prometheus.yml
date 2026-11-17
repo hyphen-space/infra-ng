@@ -1,8 +1,8 @@
 ---
-# my global config
+# Global scrape and alert evaluation settings.
 global:
-  scrape_interval: 5m # Set the scrape interval to every 15 seconds. Default is every 1 minute.
-  evaluation_interval: 1m # Evaluate rules every 15 seconds. The default is every 1 minute.
+  scrape_interval: 30s
+  evaluation_interval: 1m
   # scrape_timeout is set to the global default (10s).
 
 # Alertmanager configuration
@@ -12,21 +12,12 @@ alerting:
         - targets:
             - localhost:9093
 
-# Load rules once and periodically evaluate them according to the global 'evaluation_interval'.
+# Evaluate the host, application, and SSH certificate alerts every minute.
 rule_files:
-  # - "first_rules.yml"
-  # - "second_rules.yml"
   - rules.yml
 
-# A scrape configuration containing exactly one endpoint to scrape:
-# Here it's Prometheus itself.
 scrape_configs:
-  # The job name is added as a label `job=<job_name>` to any timeseries scraped from this config.
   - job_name: "prometheus"
-
-    # metrics_path defaults to '/metrics'
-    # scheme defaults to 'http'.
-
     static_configs:
       - targets: ["localhost:9090"]
 
@@ -44,17 +35,22 @@ scrape_configs:
       - targets:
           - actual.hyphenspace.net
           - alertmanager.hyphenspace.net
-          # - argocd.hyphenspace.net
+          - argocd.hyphenspace.net
+          - binternet.hyphenspace.net
           - bitwarden.hyphenspace.net
           - code.hyphenspace.net
           - https://freshrss.hyphenspace.net/api/
           - gitea.hyphenspace.net
           - grafana.hyphenspace.net
+          - invidious.hyphenspace.net
           - sylve.hyphenspace.net
           - linkding.hyphenspace.net
+          - papra.hyphenspace.net
           - https://registry.hyphenspace.net/v2/
           - prometheus.hyphenspace.net
           - https://push.hyphenspace.net/v2/
+          - redlib.hyphenspace.net
+          - tools.hyphenspace.net
           - www.hyphenspace.net
           - unifi.hyphenspace.net
     relabel_configs:
@@ -63,7 +59,7 @@ scrape_configs:
       - source_labels: [__param_target]
         target_label: instance
       - target_label: __address__
-        replacement: localhost:9115 # The blackbox exporter’s real hostname:port. For Windows and macOS replace with - host.docker.internal:9115
+        replacement: localhost:9115
 
   - job_name: nodes
     static_configs:

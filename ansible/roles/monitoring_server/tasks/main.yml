@@ -8,6 +8,14 @@
       - passt
     state: present
 
+- name: Ensure persistent monitoring volumes exist
+  containers.podman.podman_volume:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - "{{ monitoring_server_prometheus_data_volume }}"
+    - "{{ monitoring_server_alertmanager_data_volume }}"
+
 - name: Copy content of directory 'files'
   become: true
   ansible.builtin.copy:
@@ -82,10 +90,12 @@
     quadlet_dir: ~/.config/containers/systemd/
     volumes:
       - "/opt/podman/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:Z"
+      - "{{ monitoring_server_alertmanager_data_volume }}:/alertmanager:Z,U"
     # ports:
     #   - "9093:9093"
     quadlet_options:
       - "AutoUpdate=registry"
+      - "Exec=--config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager"
       - "Pod=monitoring.pod"
       - |
         [Service]
@@ -105,6 +115,7 @@
     volumes:
       - "/opt/podman/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:Z"
       - "/opt/podman/prometheus/rules.yml:/etc/prometheus/rules.yml:Z"
+      - "{{ monitoring_server_prometheus_data_volume }}:/prometheus:Z,U"
     # ports:
     #   - "9090:9090"
     quadlet_options:
