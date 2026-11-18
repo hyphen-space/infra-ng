@@ -79,6 +79,9 @@
       - "9093:9093"
       - "9115:9115"
       - "3000:3000"
+    quadlet_options:
+      - "AddHost={{ ansible_host | default(inventory_hostname) }}:host-gateway"
+  notify: Restart monitoring pod
 
 - name: Create a blackbox-exporter quadlet file
   containers.podman.podman_container:
