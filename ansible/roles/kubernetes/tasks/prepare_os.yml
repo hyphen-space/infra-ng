@@ -19,6 +19,31 @@
     state: present
   when: ansible_facts['os_family'] == "Debian"
 
+- name: Allow Cilium pods to reach the kubelet
+  become: true
+  community.general.ufw:
+    rule: allow
+    proto: tcp
+    from_ip: "{{ kubernetes_cilium_ipv4_pod_cidr }}"
+    to_ip: "{{ ansible_facts['default_ipv4']['address'] }}"
+    to_port: "10250"
+  when:
+    - ansible_facts['os_family'] == "Debian"
+    - kubernetes_cilium_ipv4_enabled | bool
+
+- name: Allow admin networks and Cilium pods to reach the Kubernetes API
+  become: true
+  community.general.ufw:
+    rule: allow
+    proto: tcp
+    from_ip: "{{ item }}"
+    to_port: "{{ kubernetes_apiserver_port | string }}"
+  loop: >-
+    {{ (kubernetes_apiserver_client_cidrs | default([]))
+       + ([kubernetes_cilium_ipv4_pod_cidr] if kubernetes_cilium_ipv4_enabled | bool else [])
+       + ([kubernetes_cilium_ipv6_pod_cidr] if kubernetes_cilium_ipv6_enabled | bool else []) }}
+  when: ansible_facts['os_family'] == "Debian"
+
 ### configure k8s repos
 ### debian
 - name: Add kubernetes apt repository key.
