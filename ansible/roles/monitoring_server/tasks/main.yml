@@ -29,23 +29,26 @@
     - Restart grafana
     - Restart blackbox-exporter
 
-- name: Ensure destination directory exists
+- name: Restrict access to the Alertmanager configuration directory
   become: true
   ansible.builtin.file:
     path: "/opt/podman/alertmanager"
     state: directory
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
-    mode: "0755"
+    mode: "0700"
 
-- name: Copy content of directory 'templates'
+- name: Render Alertmanager configuration
   become: true
   ansible.builtin.template:
     src: alertmanager.yml.j2
     dest: "/opt/podman/alertmanager/alertmanager.yml"
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
+    # The container's unprivileged user reads the bind-mounted file.
     mode: "0644"
+  diff: false
+  no_log: true
   notify: Restart alertmanager
 
 - name: Create monitoring pod
@@ -89,7 +92,7 @@
     quadlet_filename: alertmanager
     quadlet_dir: ~/.config/containers/systemd/
     volumes:
-      - "/opt/podman/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:Z"
+      - "/opt/podman/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,Z"
       - "{{ monitoring_server_alertmanager_data_volume }}:/alertmanager:Z,U"
     # ports:
     #   - "9093:9093"

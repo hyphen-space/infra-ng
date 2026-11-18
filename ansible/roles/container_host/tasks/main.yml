@@ -30,11 +30,24 @@
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/"
     mode: "0755"
 
-- name: Template quadlets
+- name: Deploy the vaulted Invidious configuration
+  ansible.builtin.copy:
+    src: invidious-config.yml
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/config.yml"
+    mode: "0644"
+  diff: false
+  no_log: true
+
+- name: Render private Invidious Quadlets
   ansible.builtin.template:
-    src: invidious-db.container.j2
-    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/invidious-db.container"
-    mode: "0755"
+    src: "{{ item }}.j2"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/{{ item }}"
+    mode: "0600"
+  loop:
+    - invidious-db.container
+    - invidious-companion.container
+  diff: false
+  no_log: true
 
 - name: Configure user systemd environment over SSH
   ansible.builtin.blockinfile:

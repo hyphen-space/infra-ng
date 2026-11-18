@@ -21,7 +21,7 @@ Volume=invidious-companion-cache:/var/tmp/youtubei.js:rw,Z
 
 # WARNING: The container will fail to start without this env var
 # NOTE: The podman secret is preferred, but you may set the env var directly like this
-Environment=SERVER_SECRET_KEY=edaTiem0seilui2L
+Environment=SERVER_SECRET_KEY={{ (lookup('ansible.builtin.file', 'invidious-config.yml') | from_yaml).invidious_companion_key }}
 
 # If you set the env var above, comment this out
 # `pwgen 16 1 | podman secret create --replace invidious-db-pw -`
