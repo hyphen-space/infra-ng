@@ -1,5 +1,6 @@
 ---
 base_ssh_service_name: "{{ 'ssh' if ansible_facts['os_family'] == 'Debian' else 'sshd' }}"
+base_ssh_renewal_ca_root: /etc/ssh/step-root-ca.crt
 base_architecture_map:
   x86_64: "amd64"
   aarch64: "arm64"

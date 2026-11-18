@@ -209,15 +209,41 @@
       HostCertificate /etc/ssh/ssh_host_ecdsa_key-cert.pub
   notify: Restart ssh ({{ ansible_facts['service_mgr'] }})
 
-- name: Set key rotation
+- name: Install the Step CA root for host certificate renewal
+  become: true
+  ansible.builtin.copy:
+    src: "{{ base_step_path.stdout }}/certs/root_ca.crt"
+    dest: "{{ base_ssh_renewal_ca_root }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Schedule SSH host certificate renewal as root
+  become: true
   ansible.builtin.cron:
     name: "renew SSH certificate"
+    user: root
     weekday: "0"
     minute: "0"
     hour: "0"
     job: >-
-      cd /etc/ssh &&
-      sudo -E HOME={{ ansible_facts['env']['HOME'] }}
+      export PATH=/usr/sbin:/usr/bin:/sbin:/bin &&
       /usr/local/bin/step ssh renew
-      ssh_host_ecdsa_key-cert.pub ssh_host_ecdsa_key
-      --force && sudo systemctl restart {{ base_ssh_service_name }}
+      /etc/ssh/ssh_host_ecdsa_key-cert.pub /etc/ssh/ssh_host_ecdsa_key
+      --ca-url {{ base_step_ca_url | quote }}
+      --root {{ base_ssh_renewal_ca_root | quote }} --force &&
+      sshd -t &&
+      {{ base_ssh_renewal_reload[ansible_facts['service_mgr']] }} {{ base_ssh_service_name | quote }}
+  vars:
+    base_ssh_renewal_reload:
+      dinit: dinitctl signal HUP
+      systemd: systemctl reload
+
+- name: Remove the login user's legacy SSH certificate renewal job
+  become: true
+  ansible.builtin.cron:
+    name: "renew SSH certificate"
+    user: "{{ ansible_user }}"
+    state: absent
+  when: ansible_user != 'root'
