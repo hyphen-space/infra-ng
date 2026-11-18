@@ -8,12 +8,19 @@
     checksum: "sha256:{{ kubernetes_containerd_checksum }}"
     mode: "0644"
 
-- name: Untar containerd into /usr/local
+- name: Install the containerd executables
   become: true
   ansible.builtin.unarchive:
     src: /tmp/containerd.tar.gz
     dest: /usr/local
     remote_src: true
+    # Ignore the archive's bin/ directory metadata. The directory is shared.
+    include:
+      - bin/containerd
+      - bin/containerd-shim-runc-v2
+      - bin/containerd-stress
+      - bin/ctr
+  notify: Restart Kubernetes containerd
 
 - name: Ensure /usr/local/lib/systemd/system/ exists
   become: true
@@ -28,6 +35,7 @@
     url: "{{ kubernetes_containerd_service }}"
     dest: /usr/local/lib/systemd/system/containerd.service
     mode: "0644"
+  notify: Restart Kubernetes containerd
 
 - name: Ensure /etc/containerd/ exists
   become: true
@@ -49,6 +57,7 @@
     executable: /bin/bash
   when: not kubernetes_containerd_config.stat.exists
   changed_when: true
+  notify: Restart Kubernetes containerd
 
 - name: Configure systemd cgroup driver for containerd
   become: true
@@ -59,14 +68,7 @@
     owner: root
     group: root
     mode: "0644"
-
-- name: Ensure containerd.service is enabled and started
-  become: true
-  ansible.builtin.systemd_service:
-    state: started
-    daemon_reload: true
-    enabled: true
-    name: containerd
+  notify: Restart Kubernetes containerd
 
 ### runc
 - name: Download runc
@@ -108,3 +110,35 @@
     group: root
     state: directory
     mode: "0755"
+
+- name: Apply containerd changes before checking runtime readiness
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure containerd.service is enabled and started
+  become: true
+  ansible.builtin.systemd_service:
+    state: started
+    enabled: true
+    name: containerd
+
+- name: Wait for the containerd CRI service
+  become: true
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/ctr
+      - --address
+      - /run/containerd/containerd.sock
+      - --connect-timeout
+      - 5s
+      - --timeout
+      - 5s
+      - plugins
+      - list
+  register: kubernetes_containerd_plugins
+  changed_when: false
+  until: >-
+    kubernetes_containerd_plugins.rc == 0 and
+    (kubernetes_containerd_plugins.stdout_lines | select('match', '^io[.]containerd[.]grpc[.]v1\s+cri\s+\S+\s+ok\s*$') | list | length > 0)
+  retries: 5
+  delay: 2
+  when: not ansible_check_mode

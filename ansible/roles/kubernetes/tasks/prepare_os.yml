@@ -66,12 +66,28 @@
   when: ansible_facts['swaptotal_mb'] > 0
   changed_when: true
 
-- name: Remove swapfile from /etc/fstab
+- name: Disable swap entries in /etc/fstab
   become: true
-  ansible.posix.mount:
-    name: swap
-    fstype: swap
-    state: absent
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^([ \t]*(?!#)\S+[ \t]+[^#\s]\S*[ \t]+swap(?:[ \t]+[^\n]*)?)$'
+    replace: '# Disabled for Kubernetes: \1'
+
+- name: Reload systemd to regenerate units from /etc/fstab
+  become: true
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: ansible_facts['service_mgr'] == 'systemd'
+
+- name: Check for remaining swap units pulled in at boot
+  # The systemd_service module cannot list a target's dependencies.
+  ansible.builtin.command: systemctl list-dependencies --plain --no-pager swap.target # noqa: command-instead-of-module
+  register: kubernetes_systemd_swap_dependencies
+  changed_when: false
+  failed_when: >-
+    kubernetes_systemd_swap_dependencies.rc != 0 or
+    (kubernetes_systemd_swap_dependencies.stdout_lines | select('search', '[.]swap *$') | list | length > 0)
+  when: ansible_facts['service_mgr'] == 'systemd'
 
 - name: Configure Kubernetes kernel modules to load on boot
   become: true
