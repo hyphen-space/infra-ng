@@ -8,6 +8,11 @@
       - passt
     state: present
 
+- name: Ensure the SSH certificate exporter image is available
+  containers.podman.podman_image:
+    name: "{{ monitoring_server_ssh_certificate_exporter_image_url }}"
+    state: present
+
 - name: Ensure persistent monitoring volumes exist
   containers.podman.podman_volume:
     name: "{{ item }}"
@@ -15,19 +20,33 @@
   loop:
     - "{{ monitoring_server_prometheus_data_volume }}"
     - "{{ monitoring_server_alertmanager_data_volume }}"
+    - "{{ monitoring_server_grafana_data_volume }}"
 
-- name: Copy content of directory 'files'
+- name: Copy Prometheus and Blackbox Exporter configuration
   become: true
   ansible.builtin.copy:
-    src: .
-    dest: "/opt/podman"
+    src: "{{ item }}"
+    dest: "/opt/podman/"
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
     mode: "0644"
+  loop:
+    - prometheus
+    - blackbox-exporter
   notify:
     - Restart prometheus
-    - Restart grafana
     - Restart blackbox-exporter
+
+- name: Copy Grafana provisioning and dashboards
+  become: true
+  ansible.builtin.copy:
+    src: grafana/
+    dest: /opt/podman/grafana/
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0644"
+    directory_mode: "0755"
+  notify: Restart grafana
 
 - name: Restrict access to the Alertmanager configuration directory
   become: true
@@ -60,6 +79,9 @@
       - "9093:9093"
       - "9115:9115"
       - "3000:3000"
+    quadlet_options:
+      - "AddHost={{ ansible_host | default(inventory_hostname) }}:host-gateway"
+  notify: Restart monitoring pod
 
 - name: Create a blackbox-exporter quadlet file
   containers.podman.podman_container:
@@ -108,6 +130,45 @@
         WantedBy=default.target
   notify: Restart alertmanager
 
+- name: Create the SSH certificate exporter configuration directory
+  become: true
+  ansible.builtin.file:
+    path: /opt/podman/ssh-certificate-exporter
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: Render SSH certificate exporter hosts from inventory
+  become: true
+  ansible.builtin.template:
+    src: ssh-certificate-exporter-hosts.yaml.j2
+    dest: /opt/podman/ssh-certificate-exporter/hosts.yaml
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0644"
+  notify: Restart SSH certificate exporter
+
+- name: Create an SSH certificate exporter Quadlet file
+  containers.podman.podman_container:
+    name: ssh-certificate-exporter
+    image: "{{ monitoring_server_ssh_certificate_exporter_image_url }}"
+    state: quadlet
+    quadlet_filename: ssh-certificate-exporter
+    quadlet_dir: ~/.config/containers/systemd/
+    volumes:
+      - "/opt/podman/ssh-certificate-exporter/hosts.yaml:/app/hosts.yaml:ro,Z"
+    quadlet_options:
+      - "AutoUpdate=registry"
+      - "Pod=monitoring.pod"
+      - |
+        [Service]
+        Restart=always
+      - |
+        [Install]
+        WantedBy=default.target
+  notify: Restart SSH certificate exporter
+
 - name: Create a Prometheus quadlet file
   containers.podman.podman_container:
     name: prometheus
@@ -144,8 +205,15 @@
     state: quadlet
     quadlet_filename: grafana
     quadlet_dir: ~/.config/containers/systemd/
+    env:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /opt/grafana-dashboards/infrastructure.json
     volumes:
-      - "grafana-storage:/var/lib/grafana:Z"
+      - "{{ monitoring_server_grafana_data_volume }}:/var/lib/grafana:Z,U"
+      - "/opt/podman/grafana/datasource.yml:/etc/grafana/provisioning/datasources/hyphenspace.yml:ro,Z"
+      - "/opt/podman/grafana/provider.yml:/etc/grafana/provisioning/dashboards/hyphenspace.yml:ro,Z"
+      - "/opt/podman/grafana/dashboards:/opt/grafana-dashboards:ro,Z"
     # ports:
     #   - "3000:3000"
     quadlet_options:
