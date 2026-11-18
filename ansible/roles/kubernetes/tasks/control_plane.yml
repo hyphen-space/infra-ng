@@ -1,20 +1,55 @@
 ---
-- name: Check if control plane is part of cluster (by checking kubelet status)
-  ansible.builtin.systemd:
-    name: kubelet.service
-  register: kubernetes_kubelet_service
-  changed_when: false
+- name: Check for existing kubeadm state
+  become: true
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/kubernetes/admin.conf
+    - /etc/kubernetes/kubelet.conf
+    - /etc/kubernetes/manifests/kube-apiserver.yaml
+    - /var/lib/etcd/member
+  register: kubernetes_kubeadm_state
 
 - name: Initialize cluster
   become: true
-  ansible.builtin.command: >-
-    kubeadm init
-    --control-plane-endpoint "{{ kubernetes_control_plane_endpoint }}"
-    --upload-certs
-    --pod-network-cidr="{{ kubernetes_pod_network_cidr }}"
-    --service-cidr="{{ kubernetes_service_cidr }}"
-  when: kubernetes_kubelet_service.status.ActiveState != "active"
-  changed_when: true
+  ansible.builtin.command:
+    cmd: >-
+      kubeadm init
+      --control-plane-endpoint "{{ kubernetes_control_plane_endpoint }}"
+      --upload-certs
+      --pod-network-cidr="{{ kubernetes_pod_network_cidr }}"
+      --service-cidr="{{ kubernetes_service_cidr }}"
+    creates: /etc/kubernetes/admin.conf
+  when: not (kubernetes_kubeadm_state.results | selectattr('stat.exists') | list)
+
+- name: Check that kubeadm created the admin kubeconfig
+  become: true
+  ansible.builtin.stat:
+    path: /etc/kubernetes/admin.conf
+  register: kubernetes_admin_kubeconfig
+
+- name: Require the admin kubeconfig before continuing
+  ansible.builtin.assert:
+    that: kubernetes_admin_kubeconfig.stat.exists
+    fail_msg: Existing kubeadm state was found, but /etc/kubernetes/admin.conf is missing. Inspect the previous initialization before retrying.
+  when: not ansible_check_mode
+
+- name: Ensure kubelet is running
+  become: true
+  ansible.builtin.systemd_service:
+    name: kubelet.service
+    state: started
+  when: not ansible_check_mode
+
+- name: Wait for the Kubernetes API to be ready
+  become: true
+  ansible.builtin.command: kubectl --kubeconfig /etc/kubernetes/admin.conf --request-timeout=5s get --raw=/readyz
+  register: kubernetes_api_ready
+  until: kubernetes_api_ready.rc == 0
+  retries: 12
+  delay: 5
+  changed_when: false
+  when: not ansible_check_mode
 
 - name: Ensure private kubeconfig directory
   become: true
@@ -34,16 +69,7 @@
     owner: "{{ kubernetes_user }}"
     group: "{{ kubernetes_group }}"
     mode: "0600"
-
-- name: Register kubeadm join command
-  ansible.builtin.shell:
-    cmd: >-
-      set -o pipefail &&
-      sudo kubeadm token create --print-join-command
-      --certificate-key $(sudo kubeadm init phase upload-certs --upload-certs | tail -1)
-    executable: /bin/bash
-  register: kubernetes_kubeadm_join_command
-  changed_when: false
+  when: kubernetes_admin_kubeconfig.stat.exists
 
 - name: Download Cilium CLI and check hash
   become: true
@@ -60,16 +86,31 @@
     dest: /usr/local/bin
     remote_src: true
 
-- name: Install cilium
-  ansible.builtin.shell: |
-    cilium install \
-      --helm-set ipv4.enabled={{ kubernetes_cilium_ipv4_enabled | lower }} \
-      --helm-set ipv6.enabled={{ kubernetes_cilium_ipv6_enabled | lower }} \
-      --helm-set ipam.operator.clusterPoolIPv4PodCIDRList="{{ '{' + kubernetes_cilium_ipv4_pod_cidr + '}' }}" \
-      --helm-set ipam.operator.clusterPoolIPv6PodCIDRList="{{ '{' + kubernetes_cilium_ipv6_pod_cidr + '}' }}" \
-      --helm-set ipam.operator.clusterPoolIPv6MaskSize={{ kubernetes_cilium_ipv6_node_mask_size }}
-  when: kubernetes_kubelet_service.status.ActiveState != "active"
+- name: Check for the Cilium DaemonSet
+  ansible.builtin.command: >-
+    kubectl --kubeconfig "{{ kubernetes_kubeconfig_path }}" --namespace kube-system --request-timeout=5s
+    get daemonset cilium --ignore-not-found --output name
+  register: kubernetes_cilium_daemonset
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Install Cilium when absent
+  ansible.builtin.command: >-
+    cilium install --kubeconfig "{{ kubernetes_kubeconfig_path }}" --namespace kube-system
+    --helm-set ipv4.enabled={{ kubernetes_cilium_ipv4_enabled | lower }}
+    --helm-set ipv6.enabled={{ kubernetes_cilium_ipv6_enabled | lower }}
+    --helm-set ipam.operator.clusterPoolIPv4PodCIDRList="{{ '{' + kubernetes_cilium_ipv4_pod_cidr + '}' }}"
+    --helm-set ipam.operator.clusterPoolIPv6PodCIDRList="{{ '{' + kubernetes_cilium_ipv6_pod_cidr + '}' }}"
+    --helm-set ipam.operator.clusterPoolIPv6MaskSize={{ kubernetes_cilium_ipv6_node_mask_size }}
+  when:
+    - not ansible_check_mode
+    - not kubernetes_cilium_daemonset.stdout
   changed_when: true
+
+- name: Wait for Cilium to be ready
+  ansible.builtin.command: cilium status --kubeconfig "{{ kubernetes_kubeconfig_path }}" --namespace kube-system --wait
+  changed_when: false
+  when: not ansible_check_mode
 
 - name: Ensure manifests directory exists
   ansible.builtin.file:
