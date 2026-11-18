@@ -1,0 +1,3 @@
+---
+container_host_step_ca_backup_mount: /mnt/misc
+container_host_step_ca_backup_nfs_source: nfs-data.hyphenspace.net:/tank/backups/nodes/containerhost
