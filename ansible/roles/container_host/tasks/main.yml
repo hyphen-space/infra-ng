@@ -6,6 +6,7 @@
       - podman
       - firewalld
       - python3-firewall
+      - nfs-utils
     state: present
     update_cache: true
 
@@ -30,11 +31,24 @@
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/"
     mode: "0755"
 
-- name: Template quadlets
+- name: Deploy the vaulted Invidious configuration
+  ansible.builtin.copy:
+    src: invidious-config.yml
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/config.yml"
+    mode: "0644"
+  diff: false
+  no_log: true
+
+- name: Render private Invidious Quadlets
   ansible.builtin.template:
-    src: invidious-db.container.j2
-    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/invidious-db.container"
-    mode: "0755"
+    src: "{{ item }}.j2"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/{{ item }}"
+    mode: "0600"
+  loop:
+    - invidious-db.container
+    - invidious-companion.container
+  diff: false
+  no_log: true
 
 - name: Configure user systemd environment over SSH
   ansible.builtin.blockinfile:
@@ -96,7 +110,25 @@
     state: directory
     mode: "0755"
 
-- name: Copy file with owner and permissions
+- name: Mount the Step CA backup export
+  become: true
+  ansible.posix.mount:
+    path: "{{ container_host_step_ca_backup_mount }}"
+    src: "{{ container_host_step_ca_backup_nfs_source }}"
+    fstype: nfs
+    opts: _netdev,nofail,nosuid,nodev,noexec
+    state: mounted
+
+- name: Create the private Step CA backup directory on NFS
+  become: true
+  ansible.builtin.file:
+    path: "{{ container_host_step_ca_backup_mount }}/podman-vols"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0700"
+
+- name: Install the Step CA backup script
   ansible.builtin.copy:
     src: export_podman_vols.sh
     dest: "/home/{{ ansible_user }}/.bin/export_podman_vols.sh"
@@ -104,18 +136,12 @@
     group: "{{ ansible_user }}"
     mode: "0744"
 
-# - name: Copy podman backups to home dir
-#   ansible.builtin.copy:
-#     src: /mnt/misc/podman-vols
-#     dest: "/home/{{ ansible_user }}/"
-#     owner: "{{ ansible_user }}"
-#     group: "{{ ansible_user }}"
-#     mode: "0744"
-#     remote_src: true
-
-- name: Ensure a job that backs up podman volumes exists
+- name: Schedule the nightly Step CA backup
   ansible.builtin.cron:
     name: "backup podman volumes"
     minute: "0"
     hour: "21"
-    job: "/home/{{ ansible_user }}/.bin/export_podman_vols.sh"
+    job: >-
+      {{ ('/home/' ~ ansible_user ~ '/.bin/export_podman_vols.sh') | quote }}
+      {{ container_host_step_ca_backup_mount | quote }}
+      {{ container_host_step_ca_backup_nfs_source | quote }}

@@ -26,6 +26,7 @@ kubernetes_debian_prereq_packages:
   - ca-certificates
   - curl
   - gpg
+  - ufw
 
 kubernetes_debian_packages:
   - kubelet

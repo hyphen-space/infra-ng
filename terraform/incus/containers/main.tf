@@ -82,6 +82,7 @@ resource "incus_instance" "containers" {
       lock_passwd: true
     runcmd:
       - |
+          set -e
           for i in $(seq 1 30); do
             if getent hosts example.com >/dev/null 2>&1; then
               echo "DNS is ready."
@@ -90,7 +91,12 @@ resource "incus_instance" "containers" {
             echo "Waiting for DNS resolution... ($i/30)"
             sleep 1
           done
-      - ${each.value.install_packages_cmd}
+          # Keep cloud-init's password policy and let the package install its main config.
+          if ! test -x /usr/sbin/sshd && printf '%s\n' 'PasswordAuthentication no' | cmp -s - /etc/ssh/sshd_config; then
+            mkdir -p /etc/ssh/sshd_config.d
+            mv /etc/ssh/sshd_config /etc/ssh/sshd_config.d/00-cloud-init-password-auth.conf
+          fi
+          ${each.value.install_packages_cmd}
       - systemctl enable ${each.value.sshd} --now
     EOT
   }
