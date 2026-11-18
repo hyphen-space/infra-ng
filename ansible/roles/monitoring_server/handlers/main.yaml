@@ -13,6 +13,13 @@
     daemon_reload: true
     name: alertmanager
 
+- name: Restart SSH certificate exporter
+  ansible.builtin.systemd_service:
+    scope: user
+    state: restarted
+    daemon_reload: true
+    name: ssh-certificate-exporter
+
 - name: Restart prometheus
   ansible.builtin.systemd_service:
     scope: user

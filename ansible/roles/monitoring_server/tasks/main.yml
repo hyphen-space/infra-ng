@@ -8,6 +8,11 @@
       - passt
     state: present
 
+- name: Ensure the SSH certificate exporter image is available
+  containers.podman.podman_image:
+    name: "{{ monitoring_server_ssh_certificate_exporter_image_url }}"
+    state: present
+
 - name: Ensure persistent monitoring volumes exist
   containers.podman.podman_volume:
     name: "{{ item }}"
@@ -121,6 +126,45 @@
         [Install]
         WantedBy=default.target
   notify: Restart alertmanager
+
+- name: Create the SSH certificate exporter configuration directory
+  become: true
+  ansible.builtin.file:
+    path: /opt/podman/ssh-certificate-exporter
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: Render SSH certificate exporter hosts from inventory
+  become: true
+  ansible.builtin.template:
+    src: ssh-certificate-exporter-hosts.yaml.j2
+    dest: /opt/podman/ssh-certificate-exporter/hosts.yaml
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0644"
+  notify: Restart SSH certificate exporter
+
+- name: Create an SSH certificate exporter Quadlet file
+  containers.podman.podman_container:
+    name: ssh-certificate-exporter
+    image: "{{ monitoring_server_ssh_certificate_exporter_image_url }}"
+    state: quadlet
+    quadlet_filename: ssh-certificate-exporter
+    quadlet_dir: ~/.config/containers/systemd/
+    volumes:
+      - "/opt/podman/ssh-certificate-exporter/hosts.yaml:/app/hosts.yaml:ro,Z"
+    quadlet_options:
+      - "AutoUpdate=registry"
+      - "Pod=monitoring.pod"
+      - |
+        [Service]
+        Restart=always
+      - |
+        [Install]
+        WantedBy=default.target
+  notify: Restart SSH certificate exporter
 
 - name: Create a Prometheus quadlet file
   containers.podman.podman_container:

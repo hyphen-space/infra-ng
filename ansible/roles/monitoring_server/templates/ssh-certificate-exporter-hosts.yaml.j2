@@ -1,0 +1,5 @@
+---
+hosts:
+{% for host in groups['all'] | sort %}
+  - {{ hostvars[host].ansible_host | default(host) | to_json }}
+{% endfor %}

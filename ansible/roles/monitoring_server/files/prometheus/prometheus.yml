@@ -76,7 +76,7 @@ scrape_configs:
   - job_name: ssh_certs
     static_configs:
       - targets:
-          - "ubuntu.hyphenspace.net:8000"
+          - "localhost:8000"
 
   - job_name: zfs
     static_configs:
