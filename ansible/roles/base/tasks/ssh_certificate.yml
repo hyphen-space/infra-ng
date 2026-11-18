@@ -132,6 +132,7 @@
   register: base_ssh_host_ecdsa_key_cert
 
 - name: Issue SSH host certificate via step-ca
+  when: not ansible_check_mode and not base_ssh_host_ecdsa_key_cert.stat.exists
   block:
     - name: Write step CA password to temp file
       ansible.builtin.copy:
@@ -139,7 +140,6 @@
         dest: /tmp/.step_ca_password
         mode: "0600"
       no_log: true
-      when: not base_ssh_host_ecdsa_key_cert.stat.exists
 
     - name: Register token
       ansible.builtin.command:
@@ -149,25 +149,44 @@
       register: base_step_ca_token
       changed_when: false
       no_log: true
-      when: not base_ssh_host_ecdsa_key_cert.stat.exists
 
     - name: Generate host cert
       become: true
-      ansible.builtin.shell: |
-        set -o pipefail
-        /usr/local/bin/step ssh certificate "{{ ansible_facts['hostname'] }}.{{ base_step_ca_domain_suffix }}" \
-          /etc/ssh/ssh_host_ecdsa_key.pub --host --sign --provisioner "{{ base_step_ca_provisioner }}" \
-          --token "{{ base_step_ca_token.stdout }}" --force
-      args:
-        executable: /bin/bash
-      when: not base_ssh_host_ecdsa_key_cert.stat.exists
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/step
+          - ssh
+          - certificate
+          - "{{ ansible_facts['hostname'] }}.{{ base_step_ca_domain_suffix }}"
+          - /etc/ssh/ssh_host_ecdsa_key.pub
+          - --host
+          - --sign
+          - --provisioner
+          - "{{ base_step_ca_provisioner }}"
+          - --token
+          - "{{ base_step_ca_token.stdout }}"
+          - --ca-url
+          - "{{ base_step_ca_url }}"
+          - --root
+          - "{{ base_step_path.stdout }}/certs/root_ca.crt"
+          - --force
       changed_when: true
       no_log: true
+
+    - name: Check the issued host certificate
+      ansible.builtin.stat:
+        path: /etc/ssh/ssh_host_ecdsa_key-cert.pub
+      register: base_issued_ssh_host_certificate
+
+    - name: Require the issued host certificate
+      ansible.builtin.assert:
+        that: (base_issued_ssh_host_certificate.stat.size | default(0)) > 0
+        fail_msg: Step did not write an SSH host certificate to /etc/ssh/ssh_host_ecdsa_key-cert.pub.
+
   rescue:
-    - name: Something went wrong
-      ansible.builtin.debug:
-        msg: An error occured
-      when: not ansible_check_mode
+    - name: Abort SSH host certificate enrollment
+      ansible.builtin.fail:
+        msg: "SSH host certificate enrollment failed at '{{ ansible_failed_task.name }}'."
 
   always:
     - name: Remove step CA password temp file
@@ -181,6 +200,7 @@
     path: /etc/ssh/sshd_config
     append_newline: true
     prepend_newline: true
+    validate: "sshd -t -f %s"
     block: |
       # This is the CA's public key for authenticating user certificates:
       TrustedUserCAKeys /etc/ssh/trusted_user_ca_key.pub
