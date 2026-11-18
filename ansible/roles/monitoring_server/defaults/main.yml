@@ -7,3 +7,4 @@ monitoring_server_prometheus_web_url: "https://prometheus.hyphenspace.net"
 
 monitoring_server_prometheus_data_volume: prometheus-data
 monitoring_server_alertmanager_data_volume: alertmanager-data
+monitoring_server_grafana_data_volume: grafana-storage
