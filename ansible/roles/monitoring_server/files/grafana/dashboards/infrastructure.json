@@ -1120,9 +1120,9 @@
     },
     {
       "id": 18,
-      "type": "bargauge",
-      "title": "Soonest HTTPS certificate expiries",
-      "description": "Up to eight certificates with the fewest days until expiry. Targets without TLS samples are omitted.",
+      "type": "timeseries",
+      "title": "HTTPS certificate renewal",
+      "description": "Hours left on the soonest-expiring certificate across the selected targets, over the past 24 hours. Filter to one HTTP target to see its renewal cycle. Amber marks 2 hours remaining and red marks 30 minutes. Targets without a TLS sample are omitted.",
       "gridPos": {
         "x": 12,
         "y": 44,
@@ -1140,53 +1140,68 @@
             "type": "prometheus",
             "uid": "monitoring-prometheus"
           },
-          "expr": "sort(bottomk(8, (probe_ssl_earliest_cert_expiry{job=\"blackbox-http\",instance=~\"${target:regex}\"} - time()) / 86400))",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false,
+          "expr": "min((probe_ssl_earliest_cert_expiry{job=\"blackbox-http\",instance=~\"${target:regex}\"} - time()) / 3600)",
+          "legendFormat": "Shortest time remaining",
+          "instant": false,
+          "range": true,
           "editorMode": "code"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "d",
+          "unit": "h",
           "decimals": 1,
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "#5794f2"
           },
-          "noValue": "No data",
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "value": null,
+                "color": "#24865c"
+              },
+              {
+                "value": 0.5,
                 "color": "#d54856"
               },
               {
-                "value": 7,
+                "value": 2,
                 "color": "#d9a122"
-              },
-              {
-                "value": 30,
-                "color": "#24865c"
               }
             ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "axisSoftMax": 24,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
           }
         },
         "overrides": []
       },
       "options": {
-        "displayMode": "gradient",
-        "orientation": "horizontal",
-        "showUnfilled": true,
-        "minVizHeight": 16,
-        "valueMode": "color",
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
         }
-      }
+      },
+      "timeFrom": "24h"
     },
     {
       "id": 19,
