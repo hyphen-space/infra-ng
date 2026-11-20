@@ -252,7 +252,7 @@
       type: Available
       status: "True"
 
-- name: Create argocd ingress
+- name: Apply the Argo CD ingress and TLS certificate
   kubernetes.core.k8s:
     state: present
     apply: true

@@ -5,7 +5,6 @@ metadata:
   name: argocd-server-ingress
   namespace: {{ kubernetes_argocd_namespace }}
   annotations:
-    cert-manager.io/cluster-issuer: {{ kubernetes_cluster_issuer_name }}
     # haproxy.org/server-ssl: "false"
     haproxy.org/ssl-passthrough: "true"
     haproxy.org/ssl-redirect: "true"
@@ -26,3 +25,24 @@ spec:
     - hosts:
         - {{ kubernetes_argocd_hostname }}
       secretName: argocd-server-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-server-tls
+  namespace: {{ kubernetes_argocd_namespace }}
+spec:
+  secretName: argocd-server-tls
+  secretTemplate:
+    labels:
+      # Argo CD watches labeled Secrets for certificate reloads.
+      app.kubernetes.io/part-of: argocd
+  dnsNames:
+    - {{ kubernetes_argocd_hostname }}
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: {{ kubernetes_cluster_issuer_name }}
+  usages:
+    - digital signature
+    - key encipherment
