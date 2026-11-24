@@ -1,5 +1,6 @@
 ---
 hosts:
 {% for host in groups['all'] | sort %}
-  - {{ hostvars[host].ansible_host | default(host) | to_json }}
+{% set host_vars = hostvars[host] %}
+  - {{ host_vars.inventory_host_fqdn | default(host_vars.ansible_host) | default(host) | to_json }}
 {% endfor %}
