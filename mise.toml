@@ -87,7 +87,7 @@ run = 'betterleaks git . --log-opts="--branches --remotes --tags HEAD" --redact 
 
 [tasks."scan:security"]
 description = "Run infrastructure and dependency security scans"
-run = ["opengrep ci  --exclude .venv", "trivy fs . --skip-dirs .venv"]
+run = ["opengrep ci --no-suppress-errors --exclude .venv", "trivy fs . --skip-dirs .venv"]
 depends = ["ansible:checkov", "terraform:checkov"]
 
 [tasks.scan]

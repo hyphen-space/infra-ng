@@ -14,6 +14,15 @@ groups:
         labels:
           severity: "critical"
 
+      - alert: BlackboxProbeScrapeFailed
+        expr: up{job="blackbox-http"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Blackbox probe scrape failed for {{ $labels.instance }}
+          description: Prometheus has been unable to scrape the blackbox probe for this target for 2 minutes.
+
   - name: node_exporter_alerts
     rules:
       - alert: HostExporterDown
@@ -91,6 +100,15 @@ groups:
 
   - name: ssh_certificate_alerts
     rules:
+      - alert: SSHCertificateExporterDown
+        expr: up{job="ssh_certs"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: SSH certificate exporter unavailable at {{ $labels.instance }}
+          description: Prometheus has been unable to scrape SSH certificate metrics for 2 minutes.
+
       - alert: SSHCertExpiring
         expr: (ssh_cert_expiration - time()) < 1209600
         for: 2m
