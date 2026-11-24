@@ -13,7 +13,7 @@ kubernetes_cilium_cli_link: "https://github.com/cilium/cilium-cli/releases/downl
 kubernetes_cilium_cli_checksum: "24e817dcfcc8a12e325ce7547617bcbcf171c5b0b335bb24d2bb1207ba047f61"
 
 # Manifest URLs
-kubernetes_metallb_link: "kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.16.2/config/manifests/metallb-native.yaml"
+kubernetes_metallb_link: "https://raw.githubusercontent.com/metallb/metallb/v0.16.2/config/manifests/metallb-native.yaml"
 kubernetes_haproxy_ingress_link: >-
   https://raw.githubusercontent.com/haproxytech/kubernetes-ingress/06fc1b4667a3372197597766a8f9ab7e7125d690/deploy/haproxy-ingress.yaml
 kubernetes_certmanager_link: "https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml"

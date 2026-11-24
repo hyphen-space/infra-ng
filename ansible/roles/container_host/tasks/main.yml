@@ -31,25 +31,6 @@
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/"
     mode: "0755"
 
-- name: Deploy the vaulted Invidious configuration
-  ansible.builtin.copy:
-    src: invidious-config.yml
-    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/config.yml"
-    mode: "0644"
-  diff: false
-  no_log: true
-
-- name: Render private Invidious Quadlets
-  ansible.builtin.template:
-    src: "{{ item }}.j2"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/{{ item }}"
-    mode: "0600"
-  loop:
-    - invidious-db.container
-    - invidious-companion.container
-  diff: false
-  no_log: true
-
 - name: Configure user systemd environment over SSH
   ansible.builtin.blockinfile:
     path: ~/.bashrc
@@ -75,6 +56,53 @@
     name: "user@{{ ansible_facts['user_uid'] }}.service"
     state: started
   become: true
+
+- name: Allow access to Step CA
+  become: true
+  ansible.posix.firewalld:
+    state: enabled
+    permanent: true
+    immediate: true
+    port: 9000/tcp
+
+- name: Start Step CA
+  any_errors_fatal: true
+  ansible.builtin.systemd_service:
+    scope: user
+    state: started
+    daemon_reload: true
+    name: step-ca
+
+- name: Wait for Step CA to report healthy
+  any_errors_fatal: true
+  ansible.builtin.command: >-
+    podman exec step-ca step ca health
+    --ca-url https://localhost:9000 --root /home/step/certs/root_ca.crt
+  register: container_host_step_ca_health
+  until: container_host_step_ca_health.rc == 0
+  retries: 12
+  delay: 5
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Deploy the vaulted Invidious configuration
+  ansible.builtin.copy:
+    src: invidious-config.yml
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/config.yml"
+    mode: "0644"
+  diff: false
+  no_log: true
+
+- name: Render private Invidious Quadlets
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/containers/systemd/invidious/{{ item }}"
+    mode: "0600"
+  loop:
+    - invidious-db.container
+    - invidious-companion.container
+  diff: false
+  no_log: true
 
 - name: Start containers
   ansible.builtin.systemd_service:
@@ -102,7 +130,6 @@
     - 5001/tcp # push
     - 8081/tcp # redlib
     - 8082/tcp # binternet
-    - 9000/tcp # step-ca
 
 - name: Create a directory if it does not exist
   ansible.builtin.file:

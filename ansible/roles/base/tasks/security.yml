@@ -23,6 +23,10 @@
     state: present
   when: ansible_facts['os_family'] == "Debian" or ansible_facts['os_family'] == "Archlinux"
 
+- name: Gather installed package facts
+  ansible.builtin.package_facts:
+    manager: auto
+
 - name: Allow OpenSSH
   become: true
   community.general.ufw:
@@ -30,13 +34,7 @@
     port: "{{ base_firewall_ssh_port }}"
     src: "{{ item }}"
   loop: "{{ base_firewall_ssh_source_cidrs }}"
-  when: ansible_facts['os_family'] == "Debian" or ansible_facts['os_family'] == "Archlinux"
-
-- name: Enable ufw
-  become: true
-  community.general.ufw:
-    state: enabled
-  when: ansible_facts['os_family'] == "Debian" or ansible_facts['os_family'] == "Archlinux"
+  when: "'ufw' in ansible_facts.packages"
 
 - name: Allow node exporter port for ufw
   become: true
@@ -44,4 +42,10 @@
     rule: allow
     src: "{{ base_firewall_node_exporter_source_address }}"
     port: "{{ base_firewall_node_exporter_port }}"
-  when: ansible_facts['os_family'] == "Debian" or ansible_facts['os_family'] == "Archlinux"
+  when: "'ufw' in ansible_facts.packages"
+
+- name: Enable ufw
+  become: true
+  community.general.ufw:
+    state: enabled
+  when: "'ufw' in ansible_facts.packages"

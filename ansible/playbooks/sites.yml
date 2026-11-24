@@ -1,4 +1,20 @@
 ---
+- name: Setup DNS server
+  hosts: dns
+  become: false
+  tags:
+    - dns
+  roles:
+    - role: dns_server
+
+- name: Setup container host
+  hosts: podman
+  become: false
+  tags:
+    - container_host
+  roles:
+    - role: container_host
+
 - name: Baseline all infrastructure nodes
   hosts: all
   become: false
@@ -19,22 +35,6 @@
     - kubernetes
   roles:
     - role: kubernetes
-
-- name: Setup DNS server
-  hosts: dns
-  become: false
-  tags:
-    - dns
-  roles:
-    - role: dns_server
-
-- name: Setup container host
-  hosts: podman
-  become: false
-  tags:
-    - container_host
-  roles:
-    - role: container_host
 
 - name: Setup monitoring host
   hosts: monitoring
