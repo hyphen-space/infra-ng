@@ -1,6 +1,7 @@
 ---
 - name: Update nodes
   hosts: all
+  strategy: free
 
   tasks:
     - name: Update pacman hosts
