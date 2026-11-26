@@ -130,6 +130,13 @@
         WantedBy=default.target
   notify: Restart alertmanager
 
+- name: Enable and start the rootless Podman auto-update timer
+  ansible.builtin.systemd:
+    name: podman-auto-update.timer
+    scope: user
+    enabled: true
+    state: started
+
 - name: Create the SSH certificate exporter configuration directory
   become: true
   ansible.builtin.file:

@@ -117,6 +117,13 @@
     - binternet
     - invidious
 
+- name: Enable and start the rootless Podman auto-update timer
+  ansible.builtin.systemd:
+    name: podman-auto-update.timer
+    scope: user
+    enabled: true
+    state: started
+
 - name: Allow all access to certain ports
   become: true
   ansible.posix.firewalld:
